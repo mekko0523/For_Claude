@@ -30,8 +30,8 @@
   <div id="notice" class="notice" hidden></div>
 
   <main id="log" class="log" aria-live="polite">
-    <p id="empty" class="empty">「開始」を押して、相手に話してもらってください。<br>聞こえた英語と、あなたが読み上げる返事の候補がここに出ます。</p>
-    <div id="live" class="turn them live" hidden><div class="en"></div><div class="ja"></div></div>
+    <p id="empty" class="empty">「▶ 開始」を押すと、聞こえた英語を文ごとに区切って、英語と日本語訳で表示します。<br>返事をしたいときは 💬 を押してください。</p>
+    <div id="live" class="turn heard live" hidden><div class="en"></div><div class="ja"></div></div>
     <button id="jumpBtn" class="jump-btn" type="button" hidden>⬇ 最新</button>
   </main>
 
@@ -63,15 +63,6 @@
           <option value="haiku" selected>Claude Haiku 5.5（速い・安い）</option>
           <option value="sonnet">Claude Sonnet 5.5（より的確・少し遅い）</option>
           <option value="opus">Claude Opus 5.5（高品質・遅い・高い）</option>
-        </select>
-      </label>
-      <label class="check"><input id="autoSuggest" type="checkbox"> 相手の話が終わったら自動で返答案を出す</label>
-      <label>（自動のとき）相手の話が終わったとみなす間
-        <select id="turnWaitSel">
-          <option value="1000">短め（1秒）</option>
-          <option value="1500">ふつう（1.5秒）</option>
-          <option value="2500" selected>長め（2.5秒）</option>
-          <option value="4000">とても長め（4秒）</option>
         </select>
       </label>
       <label class="check"><input id="showJa" type="checkbox" checked> 日本語訳を表示する</label>

@@ -26,41 +26,34 @@ const SCENES = [
 // 以前の版で保存した場面の英文 → 新しい場面
 const OLD_SCENES = { "English lesson: 1-on-1 online or in-person lesson with an English teacher": "lesson" };
 const HISTORY_FOR_CLAUDE = 30;          // 候補作りに使う直近の発言数
-const HISTORY_MAX_CHARS = 3000;         // その合計の文字数の上限(長い話は新しい方から。短いほど速く返ってくる)
 // 💬 を押したときは、直前の約30秒に聞こえた内容をもとに返答案を作る(それより前は背景として少しだけ渡す)
 const RECENT_WINDOW_MS = 30_000;
 const RECENT_MIN_CHARS = 150;           // 30秒の中身がこれより少なければ、直前の発言をさかのぼって足す
 const BACKGROUND_CHARS = 800;
-const HEARD_KEEP_MS = 10 * 60_000;
 const PREFETCH_MAX_AGE_MS = 20_000;     // 先読みがこれより古ければ使わない(30秒の範囲がずれるため)
-const CARD_LOCK_MS = 20_000;            // 💬 / ➤ を押してからこの間は、自分の声で返答案を消したり取り消したりしない
-// 自分の発言の見分け: 表示中の候補を読み上げたら「自分」とみなす
-const SELF_MATCH_DICE = 0.6;            // 候補との単語の一致度(Dice 係数)がこれ以上
-const SELF_MATCH_CONTAINED = 0.8;       // または、聞こえた単語のこの割合以上が候補に含まれる(3語以上)
-const PICKED_ECHO_MS = 30_000;          // 候補を使ってからこの時間は、それを読み上げた続きの声を二重に記録しない
-const RECENT_SUGGESTION_MS = 60_000;    // 入れ替わった前の候補も、この時間は「読み上げた」判定に使う
-// 自分か相手かの判定: 点数が ME_SCORE 以上なら自分
-//   候補とほぼ同じ +3 / 一部だけ読んだ +1.5、Soniox の話者番号が自分 +2.5 / 相手 -2
-const ME_SCORE = 2;
-// 相手のターンの終わり: 相手の発言のあと、この間だれも話さなければ新しい候補を出す(設定で変えられる)。
-// 質問で終わっていれば少し早めに出す。待っているあいだに裏で候補を作っておく
-const DEFAULT_TURN_WAIT_MS = 2500;
-const QUESTION_WAIT_RATIO = 0.6;
-const SONIOX_ENDPOINT_MS = 1000;        // Soniox が発言の区切り(<end>)を出すまでの最大の待ち
-const MERGE_GAP_MS = 6000;              // 相手の発言がこの間隔以内に続いたら1つの吹き出しにまとめる
-// 相づち・つなぎの言葉だけの発言では候補を作らない
+// ===== 文の区切り =====
+// 聞こえた英語を「ちょうどいい長さの文のかたまり」に区切って、英語と日本語訳を並べて表示する(話し手は区別しない)
+const SONIOX_ENDPOINT_MS = 1000;        // Soniox が話の切れ目(<end>)を出すまでの最大の待ち
+const SPLIT_MIN_CHARS = 60;             // 話が続いていても、この長さを超えて文が終わったら区切る
+const SPLIT_MAX_CHARS = 280;            // 文が終わらなくても、この長さを超えたら単語の切れ目で区切る
+const SHORT_BLOCK_CHARS = 12;           // 切れ目が来てもこれより短い(相づちなど)なら区切らず、次の文につなげる
+const IDLE_CLOSE_MS = 3000;             // 話が止まってこの時間たったら、短くても区切る
+// 和訳は原文より少し遅れて届くので、区切ったあとの和訳を正しいかたまりに付ける
+const JA_IDLE_DONE_MS = 1200;           // 和訳が届き始めてから、この間なにも届かなければそのかたまりの和訳は終わり
+const JA_GIVE_UP_MS = 8000;             // 区切ってからこの時間たったら、和訳を待つのをやめる
+// 相づち・つなぎの言葉だけかどうか(返答案作りのときは除く)
 const FILLER_WORDS = new Set("yeah yes yep yup ya yah mm mmm hmm hm mhm mmhm uh huh uhhuh um uhm umm er ah oh ooh okay ok alright right sure so well no nope really nice good great cool wow exactly understood i see indeed true totally".split(" "));
 // 先読み: 相手の話が少し途切れたら、裏でそこまでの返答案を作っておく(💬 を押したらすぐ出せるように)。
 // 作りすぎて Claude の1分あたりの上限に当たらないよう、間隔をあけ、上限に当たったらしばらく休む
 const PREFETCH_PAUSE_MS = 1200;
 const PREFETCH_MIN_INTERVAL_MS = 8000;
 const PREFETCH_BACKOFF_MS = 60_000;
-const LISTENING_TEXT = "相手の話を聞いています。返事をしたいときに 💬 を押してください";
+const LISTENING_TEXT = "聞き取っています。返事をしたいときに 💬 を押してください";
 const MAX_DIAG = 3000;                  // 1つの会話に残す診断ログの数
 const DIAG_KEEP_CONVS = 5;              // 診断ログを残す会話の数(新しいものから)
 const LS = {
   pass: "ta.passphrase", profile: "ta.profile", scene: "ta.scene", oldScene: "ta.scenePreset",
-  turnWait: "ta.turnWait", showJa: "ta.showJa", auto: "ta.autoSuggest", turns: "ta.turns", model: "ta.model",
+  showJa: "ta.showJa", turns: "ta.turns", model: "ta.model",
   convs: "ta.convs", current: "ta.currentConv", memory: "ta.memory", levels: "ta.voiceLevels",
 };
 
@@ -80,8 +73,6 @@ const settings = $("settings");
 const passInput = $("passphrase");
 const profileInput = $("profile");
 const sceneBar = $("sceneBar");
-const turnWaitSel = $("turnWaitSel");
-const autoSuggest = $("autoSuggest");
 const showJa = $("showJa");
 const modelSel = $("modelSel");
 const intentForm = $("intentForm");
@@ -108,20 +99,14 @@ let wakeLock = null;
 let reconnects = 0;
 let lastHeardAt = 0;
 let tickTimer = null;
-let uttFinal = "";               // 話し中の発言の確定部分
-let uttJa = "";                  // 話し中の発言の和訳(確定部分)
-let uttStarted = false;          // 前の発言の区切りのあと、次の発言の原文が届き始めたか
-let liveText = "";
+let cur = null;                  // 話している途中のかたまり { en, ja, lastAt }(確定した英語と、それまでに届いた和訳)
+let pendingJa = [];              // 区切ったあと、まだ和訳が届き切っていないかたまり(古い順)
+let liveText = "";               // 話している途中の英語(確定前も含む。💬 を押したときは、これも返答案作りに使う)
 let followLog = true;            // 会話ログを最新に合わせて動かすか(上にスクロールして読んでいる間は動かさない)
 let composing = false;           // 日本語入力の変換中(変換を確定する Enter を「送る」と間違えないため)
-let heard = [];                  // 聞こえた発言と時刻 [{ at, who, en }](直前30秒を取り出すため。相づちも含む)
-let cardLockUntil = 0;           // 押して出した返答案を守る期限(待っている間の「えーっと」などで消さない)
-const prefetch = { job: null, key: "", timer: null, lastAt: 0, blockedUntil: 0 };               // 話している途中の英語(💬 を押したときは、これも返答案作りに使う)
-let lateJaTarget = null;         // 区切りのあとに遅れて届いた和訳を足す発言
-let calibrating = false;         // 開始直後: 最初の発言を自分の声として覚える
-// 相手のターン: 相手の話が終わったら(間 = 設定の時間)候補を出す。待つあいだに裏で作っておく
-const turn = { need: false, question: false, timer: null, job: null };
-// 会話は端末に複数残す: [{ id, startedAt, updatedAt, scene, memUpTo, turns: [{ id, who: "them" | "me", en, ja }] }]
+const prefetch = { job: null, key: "", timer: null, lastAt: 0, blockedUntil: 0 };
+// 会話は端末に複数残す: [{ id, startedAt, updatedAt, scene, memUpTo, turns: [{ id, at, who: "heard", en, ja }] }]
+// (以前の版の会話には who: "them" | "me" の発言も残っている)
 let convs = loadConvs();
 let conv = convs.find((c) => c.id === lsGet(LS.current)) || newConv();
 let turns = conv.turns;
@@ -131,8 +116,6 @@ let notesDirty = false;          // 自己紹介メモ・覚えていること�
 let notesTimer = null;
 let viewingConv = null;          // 記録画面で開いている会話
 let suggestions = [];            // 表示中の候補 [{ kind, en, ja }]
-let picked = null;               // 使った候補 { en, words: Set, at, covered: Set }(読み上げの続きを二重に記録しない)
-let recentSuggestions = [];      // 入れ替わる前の候補 [{ s, at }]
 let suggestCtl = null;           // 候補作りの通信(新しい発言が来たら取り消す)
 
 // ===== 初期化 =====
@@ -141,8 +124,6 @@ passInput.value = lsGet(LS.pass) || "";
 profileInput.value = lsGet(LS.profile) || "";
 let sceneKey = lsGet(LS.scene) ?? migrateScene(lsGet(LS.oldScene));
 renderSceneBar();
-turnWaitSel.value = lsGet(LS.turnWait) || String(DEFAULT_TURN_WAIT_MS);
-autoSuggest.checked = lsGet(LS.auto) === "1";
 showJa.checked = lsGet(LS.showJa) !== "0";
 modelSel.value = ["opus", "sonnet"].includes(lsGet(LS.model)) ? lsGet(LS.model) : "haiku";
 memoryInput.value = lsGet(LS.memory) || "";
@@ -221,8 +202,7 @@ async function start() {
     });
     await connect(gen);
     if (gen !== generation) return;
-    diag("start", { model: modelSel.value, turnWaitMs: Number(turnWaitSel.value), scene: sceneKey, ua: navigator.userAgent });
-    startCalibration();
+    diag("start", { model: modelSel.value, scene: sceneKey, ua: navigator.userAgent });
     acquireWakeLock();
     lastHeardAt = Date.now();
     tickTimer = setInterval(tick, 1_000);
@@ -235,12 +215,9 @@ async function start() {
 
 function stop(message = "", isError = false) {
   generation++;
-  if (uttFinal.trim()) endUtterance();
-  if (calibrating) endCalibration(null);
-  cancelTurn();
+  closeBlock("stop");
   dropPrefetch();
-  turn.need = false;
-  if (state !== "idle") diag("stop", { message, votes: spk.votes });
+  if (state !== "idle") diag("stop", { message });
   closeSocket();
   if (audio) {
     try { audio.node?.disconnect(); } catch {}
@@ -261,6 +238,8 @@ function stop(message = "", isError = false) {
 
 function tick() {
   renderUsage();
+  // 話が止まったまま短いかたまりが残っていたら区切る
+  if (cur && cur.en && Date.now() - cur.lastAt > IDLE_CLOSE_MS) closeBlock("idle");
   if (state === "live" && Date.now() - lastHeardAt > SILENCE_STOP_MS) {
     stop("しばらく何も聞こえなかったので停止しました");
   }
@@ -310,7 +289,6 @@ async function setupAudio(ctx, stream) {
     if (ws?.readyState === WebSocket.OPEN) {
       ws.send(data.pcm);
       usageOf(conv).sonioxBytes += data.pcm.byteLength;
-      noteLevel(data.rms, (data.pcm.byteLength / PCM_BYTES_PER_SEC) * 1000);
     }
   };
   await ctx.resume?.().catch(() => {});
@@ -335,10 +313,9 @@ async function connect(gen) {
         sample_rate: SONIOX_SAMPLE_RATE,
         num_channels: 1,
         language_hints: ["en"],
-        // 相手の発言の和訳は Soniox が話しながら出す(候補作りの AI は候補だけを書くので速い)
+        // 和訳は Soniox が話しながら出す
         translation: { type: "one_way", target_language: "ja" },
-        // 話者識別: 声の違いで発言ごとに話者番号を付けてもらい、自分か相手かの判定に使う
-        enable_speaker_diarization: true,
+        // 話の切れ目(<end>)を教えてもらい、文のかたまりの区切りに使う
         enable_endpoint_detection: true,
         max_endpoint_delay_ms: SONIOX_ENDPOINT_MS,
         context: {
@@ -353,7 +330,6 @@ async function connect(gen) {
     sock.onerror = () => { clearTimeout(timer); reject(new Error("音声認識に接続できませんでした")); };
   });
   if (gen !== generation) { try { sock.close(); } catch {} return; }
-  resetSpeakers(); // 話者番号と音声の時刻は接続ごとに振り直される
   sock.onerror = null;
   sock.onmessage = (e) => { if (sock === ws) handleSoniox(e.data); };
   sock.onclose = (e) => {
@@ -367,7 +343,7 @@ async function connect(gen) {
     setState("connecting");
     setTimeout(() => {
       if (gen !== generation) return;
-      diag("reconnect", { code: e.code, votes: spk.votes });
+      diag("reconnect", { code: e.code });
       connect(gen).then(() => {
         if (gen !== generation) return;
         setState("live");
@@ -387,7 +363,8 @@ function closeSocket() {
   setTimeout(() => { try { sock.close(); } catch {} }, 500);
 }
 
-// tokens の is_final が確定、それ以外は暫定(あとで変わる)。<end> は話し終わりの合図
+// tokens の is_final が確定、それ以外は暫定(あとで変わる)。<end> は話の切れ目の合図。
+// 話し手は区別せず、聞こえた英語を文のかたまりに区切って、英語と日本語訳を並べて出す
 function handleSoniox(raw) {
   let msg;
   try { msg = JSON.parse(raw); } catch { return; }
@@ -397,215 +374,83 @@ function handleSoniox(raw) {
   }
   let prov = "";
   let provJa = "";
-  let lateJa = "";
   for (const t of msg.tokens || []) {
     if (t.text === "<end>" || t.text === "<fin>") {
-      if (t.is_final) endUtterance();
+      if (t.is_final) closeBlock("end");
       continue;
     }
     if (t.translation_status === "translation") {
-      // 和訳は原文より少し遅れて届く。次の発言が始まる前に届いた分は、直前の発言の和訳
-      if (!t.is_final) provJa += t.text;
-      else if (!uttStarted && lateJaTarget) lateJa += t.text;
-      else uttJa += t.text;
+      if (t.is_final) addJa(t.text);
+      else provJa += t.text;
       continue;
     }
     lastHeardAt = Date.now();
-    uttStarted = true;
-    clearTimeout(turn.timer); // だれかが話している間は、候補を出さずに待つ
-    clearTimeout(prefetch.timer);
-    if (t.is_final) {
-      // 話者が「自分」⇄「相手」に替わったら、間がなくてもそこで発言を区切る
-      if (speakerChanged(t.speaker)) endUtterance();
-      uttFinal += t.text;
-      noteToken(t);
-    } else {
-      prov += t.text;
-    }
+    clearTimeout(prefetch.timer); // 話している間は先読みしない
+    if (!t.is_final) { prov += t.text; continue; }
+    // 長すぎるかたまりは、単語の切れ目で区切る(文の終わりを待たない)
+    if (cur && cur.en.length >= SPLIT_MAX_CHARS && /^\s/.test(t.text)) closeBlock("long");
+    if (!cur) cur = { en: "", ja: "", lastAt: 0 };
+    cur.en += t.text;
+    cur.lastAt = Date.now();
+    // 十分な長さになって文が終わったら、話が続いていても区切る
+    if (cur.en.trim().length >= SPLIT_MIN_CHARS && /[.?!]["')\]]?\s*$/.test(cur.en)) closeBlock("sentence");
   }
-  if (lateJa) appendLateJa(lateJa);
-  liveText = (uttFinal + prov).replace(/\s+/g, " ").trim();
-  setLive(uttFinal + prov, uttJa + provJa);
+  liveText = `${cur?.en || ""}${prov}`.replace(/\s+/g, " ").trim();
+  // 話している途中の和訳: 区切ったかたまりの和訳待ちがなければ、いまのかたまりの分
+  setLive(liveText, pendingJa.length ? "" : `${cur?.ja || ""}${provJa}`);
 }
 
-// 記録済みの発言に、遅れて届いた和訳を足す(自分の発言の和訳は候補のものを使うので捨てる)
-function appendLateJa(text) {
-  const t = lateJaTarget;
-  if (!t || t.who !== "them") return;
-  t.ja = (t.ja + text).replace(/^\s+/, "");
-  logEl.querySelector(`[data-id="${t.id}"]`)?.replaceWith(renderTurn(t));
-  saveTurns();
-}
-
-// 1つの発言が終わった: 自分の発言か相手の発言かを見分けて記録する
-function endUtterance() {
-  const text = uttFinal.replace(/\s+/g, " ").trim();
-  const ja = uttJa.trim();
-  const feat = utteranceFeatures();
-  uttFinal = "";
-  uttJa = "";
-  uttStarted = false;
+// かたまりを区切って会話ログに残す。短すぎる(相づちだけなど)ときは区切らずに次の文につなげる
+function closeBlock(reason) {
+  if (!cur) return;
+  const en = cur.en.replace(/\s+/g, " ").trim();
+  if (!/[a-z0-9]/i.test(en)) { cur = null; return; }
+  const force = reason === "stop" || reason === "idle" || reason === "long";
+  if (!force && en.length < SHORT_BLOCK_CHARS) return;
+  const t = addTurn({ who: "heard", en, ja: cur.ja.trim() });
+  t.closedAt = Date.now();
+  t.jaAt = cur.ja ? Date.now() : 0;
+  pendingJa.push(t);
+  cur = null;
   liveText = "";
-  lateJaTarget = { who: "none" }; // 遅れて届いた和訳を次の発言に混ぜないための捨て先(相手の発言なら下で差し替え)
   setLive("");
-  if (!/[a-z0-9]/i.test(text)) return;
-  const words = toWords(text);
-  const filler = isFiller(text);
-  const extra = { spk: feat.label, db: feat.db, conn: spk.conn };
-  const d = { text, spk: feat.counts, share: round2(feat.share), db: feat.db == null ? null : round1(feat.db), filler };
-
-  // 開始直後の最初の発言: 自分の発言として記録し、自分の声として覚える
-  if (calibrating) {
-    endCalibration(feat);
-    diag("utt", { ...d, who: "me", how: "calibration" });
-    noteHeard("me", text);
-    meSpoke(text, ja, extra, filler);
-    return;
-  }
-  // 使った候補を読み上げた続きの声(すでに記録済み)
-  if (picked && Date.now() - picked.at < PICKED_ECHO_MS && speakerRole(feat) !== "them" && speakerRole(feat) !== "other" && containedRatio(words, picked.words) >= 0.7) {
-    learnSpeaker(feat, "me", 3);
-    noteHeard("me", text);
-    for (const w of words) picked.covered.add(w);
-    if (picked.covered.size >= picked.words.size * 0.7) picked = null;
-    diag("utt", { ...d, who: "me", how: "echoOfUsedSuggestion" });
-    rearmTurn();
-    return;
-  }
-  const c = classify(words, feat);
-  noteHeard(c.who, text);
-  diag("utt", { ...d, who: c.who, role: c.role, score: { text: c.textScore, spk: c.spkScore, total: c.score }, match: c.match?.en });
-  if (c.who === "me") {
-    // 候補どおりに読んだときは確実な手がかりとして強めに学ぶ
-    learnSpeaker(feat, "me", c.textScore >= 3 ? 3 : 1);
-    if (c.match && c.textScore >= 1.5) useSuggestion(c.match, words);
-    if (c.match && c.textScore >= 3) meSpoke(c.match.en, c.match.ja, extra, false, true); // 候補どおり: 候補の文で記録
-    else meSpoke(text, ja, extra, filler); // 一部だけ・自分の言葉: 聞こえたとおりに記録
-    return;
-  }
-  // 相手: 話者番号で相手とわかっているときだけ、相手の声として学ぶ(わからないものを相手として覚えると、自分の声まで相手になる)
-  if (c.role === "them" || c.role === "other") learnSpeaker(feat, "them", 1);
-  themSpoke(text, ja, extra, filler);
+  diag("block", { reason, en, ja: t.ja || undefined });
+  if (reason !== "stop") schedulePrefetch();
 }
 
-// 自分の発言。相づちだけなら記録せず、相手のターンもそのまま続ける
-function meSpoke(en, ja, extra, filler, fromSuggestion = false) {
-  if (filler) {
-    rearmTurn();
-    return;
-  }
-  const t = addTurn({ who: "me", en, ja: ja || "", ...extra });
-  if (!fromSuggestion) lateJaTarget = t;
-  turn.need = false;
-  cancelTurn();
-  dropPrefetch();
-  // 押して出した(出している途中の)返答案は、候補を使ったとき以外は消さない(言いたいことの欄もそのまま)
-  if (!fromSuggestion && Date.now() < cardLockUntil) {
-    diag("keepCards", { en });
-    return;
-  }
-  intentInput.value = "";
-  clearSuggestions(LISTENING_TEXT);
-}
-
-// 相手の発言。続けて話していれば前の吹き出しにまとめ、相手のターンの終わりを待ってから候補を出す
-function themSpoke(en, ja, extra, filler) {
-  const last = turns[turns.length - 1];
-  const afterMe = !last || last.who === "me";
-  let t;
-  if (last && last.who === "them" && last.conn === extra.conn && (!last.spk || !extra.spk || last.spk === extra.spk) && Date.now() - (last.at || 0) < MERGE_GAP_MS) {
-    last.en = `${last.en} ${en}`;
-    last.ja = [last.ja, ja].filter(Boolean).join(" ");
-    last.at = Date.now();
-    saveTurns();
-    logEl.querySelector(`[data-id="${last.id}"]`)?.replaceWith(renderTurn(last));
-    scrollToBottom();
-    t = last;
-  } else {
-    t = addTurn({ who: "them", en, ja, ...extra });
-  }
-  lateJaTarget = t;
-  // 相づちだけなら候補は作らない(ただし自分の発言への返事なら、短くても作る)
-  if (!filler || afterMe) {
-    turn.need = true;
-    turn.question = /\?\s*$/.test(t.en);
-    schedulePrefetch();
-  }
-  rearmTurn();
-}
-
-// 自動で返答案を出す設定のとき: 相手のターンの終わり(だれも話さない間)を待つタイマーをかけ直す。
-// だれかが話し始めたら handleSoniox で止まる。自動でないときは 💬 が押されるまで何もしない
-function rearmTurn() {
-  clearTimeout(turn.timer);
-  if (!turn.need || !autoSuggest.checked) return;
-  const wait = (Number(turnWaitSel.value) || DEFAULT_TURN_WAIT_MS) * (turn.question ? QUESTION_WAIT_RATIO : 1);
-  turn.timer = setTimeout(() => {
-    turn.need = false;
-    requestSuggestions({ reason: "turnEnd" });
-  }, wait);
-}
-
-function cancelTurn() {
-  clearTimeout(turn.timer);
-}
-
-function isFiller(text) {
-  if (/\?/.test(text) && toWords(text).size >= 3) return false;
-  const words = text.toLowerCase().replace(/[’`]/g, "'").replace(/[^a-z' ]+/g, " ").split(/\s+/).filter(Boolean);
-  const content = words.filter((w) => !FILLER_WORDS.has(w.replace(/'/g, "")));
-  return content.length === 0;
-}
-
-// 文字の一致と話者番号を合わせて点数にする
-function classify(words, feat) {
-  const { match, strength } = bestSuggestion(words);
-  const textScore = strength === 2 ? 3 : strength === 1 ? 1.5 : 0;
-  const role = speakerRole(feat);
-  // 相手ではない声: 1対1なら自分とみなす。会議では相手が何人もいるので弱い手がかりにとどめる
-  const notThem = currentScene().mode === "meeting" ? 1 : 2;
-  const spkScore = role === "me" ? 2.5 : role === "them" || role === "other" ? -2 : role === "notThem" ? notThem : 0;
-  const score = textScore + spkScore;
-  return { who: score >= ME_SCORE ? "me" : "them", match, score, textScore, spkScore, role };
-}
-
-// 表示中の候補(と少し前の候補)のうち、聞こえた英語にいちばん近いもの。strength 2 = ほぼそのまま、1 = 一部だけ・言い換え
-function bestSuggestion(words) {
+// 確定した和訳の文字を、まだ和訳が届き切っていない一番古いかたまりに付ける(なければ話している途中のかたまり)
+function addJa(text) {
   const now = Date.now();
-  recentSuggestions = recentSuggestions.filter((r) => now - r.at < RECENT_SUGGESTION_MS);
-  const pool = [...suggestions, ...recentSuggestions.map((r) => r.s).filter((s) => !suggestions.includes(s))];
-  let best = { match: null, strength: 0, d: 0 };
-  for (const s of pool) {
-    const sw = toWords(s.en);
-    const d = dice(words, sw);
-    const c = containedRatio(words, sw);
-    const strength = d >= SELF_MATCH_DICE || (words.size >= 3 && c >= SELF_MATCH_CONTAINED) ? 2
-      : d >= 0.4 || (words.size >= 3 && c >= 0.6) ? 1 : 0;
-    if (strength > best.strength || (strength === best.strength && d > best.d)) best = { match: s, strength, d };
+  while (pendingJa.length && jaDone(pendingJa[0], now)) pendingJa.shift();
+  const t = pendingJa[0];
+  if (!t) {
+    if (!cur) cur = { en: "", ja: "", lastAt: now };
+    cur.ja += text;
+    return;
   }
-  return best;
+  t.ja = `${t.ja}${text}`.replace(/^\s+/, "");
+  t.jaAt = now;
+  logEl.querySelector(`[data-id="${t.id}"]`)?.replaceWith(renderTurn(t));
+  if (jaDone(t, now)) {
+    pendingJa.shift();
+    saveTurns();
+  }
 }
 
-// 候補を使った: 続きを読み上げた声を二重に記録しないよう覚え、前の候補の一覧からは外す
-function useSuggestion(s, heardWords = new Set()) {
-  picked = { en: s.en, words: toWords(s.en), at: Date.now(), covered: new Set(heardWords) };
-  recentSuggestions = recentSuggestions.filter((r) => r.s !== s);
+// かたまりの和訳が届き切ったか: 英語の文の数だけ和訳の文が終わった / 届き始めてしばらく途切れた / 待ちすぎた
+// (相づちだけの文は和訳で前後とまとめられることが多いので、英語の文の数に入れない)
+function jaDone(t, now) {
+  const sentences = Math.max(1, t.en.split(/(?<=[.?!])\s+/).filter((x) => x.trim() && !isFiller(x)).length);
+  if ((t.ja.match(/[。？！?!]/g) || []).length >= sentences) return true;
+  if (t.ja && now - t.jaAt > JA_IDLE_DONE_MS) return true;
+  return now - t.closedAt > JA_GIVE_UP_MS;
 }
 
-// ===== 開始直後に自分の声を覚える =====
-// 話者番号は接続ごとに振り直されるので、最初の発言を「自分」として覚えるのがいちばん確実
-function startCalibration() {
-  calibrating = true;
-  showNotice("🎙 最初に自分の声を覚えます。英語でひとこと話してください（例：Hello, can you hear me?）。相手が先に話してしまったら、その吹き出しをタップして「相手」に直してください");
-}
-
-// feat が null なら取り消し
-function endCalibration(feat) {
-  calibrating = false;
-  if (!feat) { diag("calibration", { result: "cancelled" }); return; }
-  learnSpeaker(feat, "me", 5);
-  diag("calibration", { result: "ok", label: feat.label, share: round2(feat.share), db: feat.db });
-  showNotice("");
+// 相づち・つなぎの言葉だけか(返答案作りに渡す前に落とす)
+function isFiller(text) {
+  const words = text.toLowerCase().replace(/[’`]/g, "'").replace(/[^a-z' ]+/g, " ").split(/\s+/).filter(Boolean);
+  if (/\?/.test(text) && words.length >= 3) return false;
+  return words.every((w) => FILLER_WORDS.has(w.replace(/'/g, "")));
 }
 
 // ===== 診断ログ(会話ごとに端末に保存し、📜 から送れる) =====
@@ -616,13 +461,12 @@ function diag(ev, data = {}) {
   if (c.diag.length > MAX_DIAG) c.diag.splice(0, c.diag.length - MAX_DIAG);
 }
 function round1(x) { return Math.round(x * 10) / 10; }
-function round2(x) { return Math.round(x * 100) / 100; }
 
 function formatDiag(c) {
   return [
     `# ハヤサポEnglish 診断ログ`,
     `会話の開始: ${fmtDate(c.startedAt)} / 場面: ${sceneLabel(c.scene)} / 発言数: ${c.turns.length}`,
-    `設定: model=${modelSel.value} turnWaitMs=${turnWaitSel.value} sonioxEndpointMs=${SONIOX_ENDPOINT_MS} showJa=${showJa.checked}`,
+    `設定: model=${modelSel.value} sonioxEndpointMs=${SONIOX_ENDPOINT_MS} splitMin=${SPLIT_MIN_CHARS} showJa=${showJa.checked}`,
     `端末: ${navigator.userAgent}`,
     "",
     "## 会話",
@@ -662,127 +506,8 @@ function sendDiag(c) {
     });
 }
 
-// ===== 話者の見分け(Soniox の話者番号) =====
-// 話者番号は接続ごとに振り直されるので、接続のたびに「どの番号が自分か」を学び直す。
-const spk = {
-  conn: 0,            // 接続の通し番号(発言に記録して、学び直しのときに同じ接続か確かめる)
-  votes: {},          // 話者番号ごとの票 { "1": { me, them } }
-  levels: [],         // 0.1秒ごとの音量 [{ ms, db }](今の接続の音声の時刻)
-  sentMs: 0,          // 今の接続で送った音声の長さ
-};
-let utt = { counts: {}, startMs: null, endMs: null, words: 0 }; // 話し中の発言の話者番号の内訳と時刻
-
-function resetSpeakers() {
-  spk.conn++;
-  spk.votes = {};
-  spk.levels = [];
-  spk.sentMs = 0;
-  utt = { counts: {}, startMs: null, endMs: null, words: 0 };
-}
-
-function noteLevel(rms, ms) {
-  spk.levels.push({ ms: spk.sentMs, db: 20 * Math.log10(Math.max(rms, 1e-5)) });
-  spk.sentMs += ms;
-  if (spk.levels.length > 6_000) spk.levels.splice(0, 1_000); // 直近10分ほどだけ残す
-}
-
-function noteToken(t) {
-  if (t.speaker) utt.counts[t.speaker] = (utt.counts[t.speaker] || 0) + Math.max(1, t.text.trim().length);
-  if (typeof t.start_ms === "number") utt.startMs = utt.startMs == null ? t.start_ms : Math.min(utt.startMs, t.start_ms);
-  if (typeof t.end_ms === "number") utt.endMs = utt.endMs == null ? t.end_ms : Math.max(utt.endMs, t.end_ms);
-  if (/\s/.test(t.text) || !utt.words) utt.words++;
-}
-
-// 話し中の発言の主な話者番号と、その発言のあいだの声の大きさ(大きいほうの半分の平均。診断ログ用)
-function utteranceFeatures() {
-  const total = Object.values(utt.counts).reduce((a, b) => a + b, 0);
-  let label = null;
-  let top = 0;
-  for (const [k, v] of Object.entries(utt.counts)) if (v > top) { label = k; top = v; }
-  let db = null;
-  if (utt.startMs != null && utt.endMs != null) {
-    const vals = spk.levels.filter((x) => x.ms >= utt.startMs - 100 && x.ms <= utt.endMs + 100).map((x) => x.db).sort((a, b) => b - a);
-    if (vals.length) {
-      const loud = vals.slice(0, Math.max(1, Math.ceil(vals.length / 2)));
-      db = loud.reduce((a, b) => a + b, 0) / loud.length;
-    }
-  }
-  const counts = utt.counts;
-  utt = { counts: {}, startMs: null, endMs: null, words: 0 };
-  return { label, share: total ? top / total : 0, db, counts };
-}
-
-// 話者番号の役割: 自分 / 相手 / 自分ではない別の番号(会議で相手が複数のとき) / 不明
-function votedRole(label) {
-  const v = label && spk.votes[label];
-  if (v && v.me >= 3 && v.me >= 2 * v.them) return "me";
-  if (v && v.them >= 2 && v.them >= 2 * v.me) return "them";
-  return null;
-}
-// 投票のない番号: 自分の番号がわかっていれば「別の人」、相手の番号だけわかっていれば「相手ではない人」(1対1なら自分らしい)
-function roleOfLabel(label) {
-  const r = votedRole(label);
-  if (r || !label) return r;
-  const others = Object.keys(spk.votes).filter((k) => k !== label).map(votedRole);
-  if (others.includes("me")) return "other";
-  if (others.includes("them")) return "notThem";
-  return null;
-}
-function speakerRole(feat) {
-  return feat.label && feat.share >= 0.6 ? roleOfLabel(feat.label) : null;
-}
-
-// 話し中の発言と役割の違う話者が話し始めたか(3語以上たまってから。番号の一時的なぶれで切らないため)
-function speakerChanged(label) {
-  if (!label || utt.words < 3) return false;
-  let cur = null;
-  let top = 0;
-  for (const [k, v] of Object.entries(utt.counts)) if (v > top) { cur = k; top = v; }
-  if (!cur || cur === label) return false;
-  const a = roleOfLabel(cur);
-  const b = roleOfLabel(label);
-  const isMe = (r) => r === "me";
-  return a && b && isMe(a) !== isMe(b);
-}
-
-// 判定の結果から学ぶ。reset を指定すると、その話者番号に反対側で入れた票を消す(間違いの修正)
-function learnSpeaker(feat, who, weight, { reset } = {}) {
-  if (feat.label && (feat.share ?? 1) >= 0.6) {
-    const v = (spk.votes[feat.label] ||= { me: 0, them: 0 });
-    v[who] += weight;
-    if (reset) v[reset] = 0;
-  }
-}
-
-// 声の大きさは判定に使わない(iPhone が音量を自動で揃えるため当てにならず、誤って覚えると判定全体が狂った)。
-// 以前の版で端末に保存した大きさの記録は消す
+// 以前の版で端末に保存した声の大きさの記録は使わないので消す
 try { localStorage.removeItem(LS.levels); } catch {}
-
-// 入れ替わる前の候補も、少しのあいだ「読み上げた」判定に使う
-function rememberSuggestions() {
-  const now = Date.now();
-  for (const s of suggestions) recentSuggestions.push({ s, at: now });
-}
-
-// 単語の集合。短縮形は元に戻してから比べる(I'm と I am を同じとみなす)
-const CONTRACTIONS = [[/n't\b/g, " not"], [/'m\b/g, " am"], [/'re\b/g, " are"], [/'ll\b/g, " will"], [/'ve\b/g, " have"], [/'d\b/g, " would"], [/'s\b/g, " is"]];
-function toWords(text) {
-  let t = text.toLowerCase().replace(/[’`]/g, "'").replace(/\bcan't\b/g, "can not").replace(/\bwon't\b/g, "will not");
-  for (const [re, to] of CONTRACTIONS) t = t.replace(re, to);
-  return new Set(t.replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean));
-}
-function dice(a, b) {
-  if (!a.size || !b.size) return 0;
-  let n = 0;
-  for (const w of a) if (b.has(w)) n++;
-  return (2 * n) / (a.size + b.size);
-}
-function containedRatio(a, b) {
-  if (!a.size) return 0;
-  let n = 0;
-  for (const w of a) if (b.has(w)) n++;
-  return n / a.size;
-}
 
 // ===== 返答候補(Claude) =====
 // 言いたいことの欄に何か入っていれば、それも使う。相手が話している途中なら、途中までの英語も含める
@@ -795,7 +520,6 @@ function requestSuggestions({ intent = intentInput.value.trim(), reason = "manua
   if (!passInput.value.trim()) { if (!hidden) settings.showModal(); return null; }
   // 先読みしてあり、そのあと相手が新しく話していなければ、それをすぐ出す
   if (!hidden) {
-    cardLockUntil = Date.now() + CARD_LOCK_MS;
     diag("press", { reason, intent: intent || undefined, live: liveText ? liveText.slice(-80) : undefined });
   }
   if (!hidden && !intent && usablePrefetch()) {
@@ -804,8 +528,6 @@ function requestSuggestions({ intent = intentInput.value.trim(), reason = "manua
     suggestCtl?.abort();
     job.reason = `${reason}+prefetch`;
     job.startedAt = performance.now();
-    clearTimeout(turn.timer);
-    turn.need = false;
     diag("prefetchHit", { readyMs: job.done ? Math.round(job.doneAt - job.createdAt) : null });
     revealJob(job);
     return job;
@@ -820,51 +542,25 @@ function requestSuggestions({ intent = intentInput.value.trim(), reason = "manua
     startedAt: performance.now(), createdAt: performance.now(), title: intent ? `「${intent}」の言い方` : "返答案",
     abort() { this.aborted = true; ctl.abort(); diag("suggest", { reason, aborted: true, revealed: this.revealed }); },
   };
-  if (!hidden) {
-    clearTimeout(turn.timer);
-    turn.need = false;
-    revealJob(job);
-  }
+  if (!hidden) revealJob(job);
   runJob(job);
   return job;
 }
 
-// 直近の発言を、新しい方から文字数の上限まで(はみ出す古い長い発言は後ろだけ残す)
-function recentHistory() {
-  const out = [];
-  let budget = HISTORY_MAX_CHARS;
-  for (const t of turns.slice(-HISTORY_FOR_CLAUDE).reverse()) {
-    if (budget <= 0) break;
-    const en = t.en.length > budget ? `… ${t.en.slice(-budget)}` : t.en;
-    out.unshift({ id: t.id, who: t.who, en });
-    budget -= en.length;
-  }
-  return out;
-}
-
-function noteHeard(who, en) {
-  const now = Date.now();
-  heard.push({ at: now, who, en });
-  while (heard.length && now - heard[0].at > HEARD_KEEP_MS) heard.shift();
-}
-
-// 直前の約30秒(少なすぎればさかのぼって数発言)と、それより前の背景(短く)
+// 直前の約30秒に区切ったかたまり(少なすぎればさかのぼって数個)と、それより前の背景(短く)。
+// かたまりは区切ったときの時刻(at)で選ぶ
 function recentWindow() {
   const now = Date.now();
-  if (!heard.length) {
-    // 再読み込み後など聞こえた記録がないときは、保存してある会話の最後の方を使う
-    const h = recentHistory().map(({ who, en }) => ({ who, en }));
-    return { recent: h.slice(-4), background: h.slice(0, -4) };
-  }
+  const list = turns.slice(-HISTORY_FOR_CLAUDE).map(({ who, en, at }) => ({ who, en, at: at || 0 }));
   const meaningful = (h) => (isFiller(h.en) ? 0 : h.en.length);
-  let start = heard.findIndex((h) => now - h.at <= RECENT_WINDOW_MS);
-  if (start < 0) start = heard.length;
-  let chars = heard.slice(start).reduce((a, h) => a + meaningful(h), 0);
-  while (start > 0 && chars < RECENT_MIN_CHARS) chars += meaningful(heard[--start]);
-  const recent = tidyLines(heard.slice(start));
+  let start = list.findIndex((h) => now - h.at <= RECENT_WINDOW_MS);
+  if (start < 0) start = list.length;
+  let chars = list.slice(start).reduce((a, h) => a + meaningful(h), 0);
+  while (start > 0 && chars < RECENT_MIN_CHARS) chars += meaningful(list[--start]);
+  const recent = tidyLines(list.slice(start));
   const background = [];
   let budget = BACKGROUND_CHARS;
-  for (const h of tidyLines(heard.slice(0, start)).reverse()) {
+  for (const h of tidyLines(list.slice(0, start)).reverse()) {
     if (budget <= 0) break;
     const en = h.en.length > budget ? `… ${h.en.slice(-budget)}` : h.en;
     background.unshift({ who: h.who, en });
@@ -873,8 +569,7 @@ function recentWindow() {
   return { recent, background };
 }
 
-// AI に渡す前に整える: 相づちだけの発言(Mm-hmm, Yeah など)は落とし、同じ人の細切れの発言は1文につなげる。
-// 相づちが間に入ると、相手の話が細切れになって流れが読み取れなくなるため
+// AI に渡す前に整える: 相づちだけの発言(Mm-hmm, Yeah など)は落とし、続いているかたまりは1つにつなげる
 function tidyLines(list) {
   const out = [];
   for (const h of list) {
@@ -928,13 +623,13 @@ function dropPrefetch() {
 
 // 返答案作りに使う会話の中身が変わったかどうかの目印
 function historyKey() {
-  const h = heard[heard.length - 1];
-  return h ? `${heard.length}:${h.at}` : "";
+  const t = turns[turns.length - 1];
+  return t ? `${t.id}:${t.en.length}` : "";
 }
 
 async function runJob(job) {
   const { recent, background } = recentWindow();
-  if (job.live) recent.push({ who: "them", en: `${job.live} …`, partial: true }); // 相手が話している途中
+  if (job.live) recent.push({ who: "heard", en: `${job.live} …`, partial: true }); // 話している途中
   try {
     const res = await api("/api/suggest", {
       recent, background, intent: job.intent, scene: sceneText(), mode: currentScene().mode || "",
@@ -993,9 +688,7 @@ function revealJob(job) {
   job.revealed = true;
   job.revealedAt = performance.now();
   suggestCtl = job.ctl;
-  rememberSuggestions();
   suggestions = [];
-  picked = null;
   cardsEl.replaceChildren(...[0, 1, 2].map(() => el("div", "loading")));
   sgTitle.textContent = job.title;
   for (const line of job.lines.splice(0)) showJobLine(job, line);
@@ -1087,23 +780,17 @@ function handleSuggestionLine(line, job) {
   return true;
 }
 
-// 候補をタップ = これを言う。会話に記録して、読み上げた声を二重に記録しないようにする
+// 候補をタップ = これを言う、の目印(読み上げた声はそのまま会話ログに残る)。言いたいことの欄は次の言葉のために空ける
 function pickSuggestion(s, card) {
+  cardsEl.querySelectorAll(".card.picked").forEach((n) => n.classList.remove("picked"));
   card.classList.add("picked");
-  cardLockUntil = 0;
   diag("pick", { en: s.en });
-  intentInput.value = ""; // 返事をしたら、言いたいことの欄は次の言葉のために空ける
-  addTurn({ who: "me", en: s.en, ja: s.ja });
-  useSuggestion(s);
-  suggestions = [];
-  setTimeout(() => clearSuggestions(LISTENING_TEXT), 400);
+  intentInput.value = "";
 }
 
 function clearSuggestions(text) {
   suggestCtl?.abort();
   suggestCtl = null;
-  cancelTurn();
-  rememberSuggestions();
   suggestions = [];
   sgTitle.textContent = "返答案";
   setCardsPlaceholder(text);
@@ -1115,9 +802,8 @@ function setCardsPlaceholder(text) {
 }
 
 // ===== 会話ログ =====
-// spk / db / conn は自分か相手かを見分けた手がかり(間違いを直したときの学び直しに使う)
-function addTurn({ who, en, ja = "", spk: label = null, db = null, conn = null }) {
-  const t = { id: nextId++, at: Date.now(), who, en, ja, ...(label ? { spk: label } : {}), ...(db != null ? { db: Math.round(db * 10) / 10 } : {}), ...(conn ? { conn } : {}) };
+function addTurn({ who, en, ja = "" }) {
+  const t = { id: nextId++, at: Date.now(), who, en, ja };
   turns.push(t);
   if (turns.length > MAX_TURNS) {
     const old = turns.shift();
@@ -1131,46 +817,26 @@ function addTurn({ who, en, ja = "", spk: label = null, db = null, conn = null }
   return t;
 }
 
+// 聞こえたかたまり(heard)は話し手を出さない。以前の版の会話は「相手」「自分」を出す
 function renderTurn(t) {
   const node = el("div", `turn ${t.who}`);
   node.dataset.id = t.id;
-  node.append(el("div", "who", t.who === "me" ? "自分" : "相手"), el("div", "en", t.en));
+  if (t.who === "me" || t.who === "them") node.append(el("div", "who", t.who === "me" ? "自分" : "相手"));
+  node.append(el("div", "en", t.en));
   if (t.ja) node.append(el("div", "ja", t.ja));
-  node.addEventListener("click", () => editTurn(t));
+  node.addEventListener("click", () => deleteTurn(t));
   return node;
 }
 
-// 発言をタップ: 相手 → 自分 に直す / 自分の発言を取り消す(聞き分けの間違いを直す用)
-function editTurn(t) {
-  if (t.who === "them") {
-    if (!confirm("この発言を「自分」の発言に直しますか？")) return;
-    // 間違えた分を学び直す(同じ接続中の発言なら話者番号も使える)
-    learnSpeaker({ label: t.conn === spk.conn ? t.spk : null, share: 1, db: t.db }, "me", 3, { reset: "them" });
-    diag("correct", { id: t.id, to: "me", en: t.en, spk: t.spk, db: t.db });
-    t.who = "me";
-    saveTurns();
-    logEl.querySelector(`[data-id="${t.id}"]`)?.replaceWith(renderTurn(t));
-    if (turns[turns.length - 1] === t) clearSuggestions(LISTENING_TEXT);
-    return;
-  }
-  if (confirm("この発言を「相手」の発言に直しますか？\n（キャンセルすると、消すかどうかを選べます）")) {
-    // 自分の声として覚えた分を取り消して、相手の声として覚え直す(開始直後に相手が先に話したときなど)
-    learnSpeaker({ label: t.conn === spk.conn ? t.spk : null, share: 1, db: t.db }, "them", 3, { reset: "me" });
-    diag("correct", { id: t.id, to: "them", en: t.en, spk: t.spk, db: t.db });
-    showNotice("");
-    t.who = "them";
-    saveTurns();
-    logEl.querySelector(`[data-id="${t.id}"]`)?.replaceWith(renderTurn(t));
-    if (turns[turns.length - 1] === t) requestSuggestions();
-    return;
-  }
-  if (!confirm("この発言を会話から消しますか？")) return;
+// かたまりをタップ: 会話から消す(聞き間違いや不要な部分を消す用)
+function deleteTurn(t) {
+  if (!confirm("このかたまりを会話から消しますか？")) return;
   const i = turns.indexOf(t);
   if (i >= 0) turns.splice(i, 1);
+  pendingJa = pendingJa.filter((x) => x !== t);
   saveTurns();
   logEl.querySelector(`[data-id="${t.id}"]`)?.remove();
   updateEmpty();
-  if (turns[turns.length - 1]?.who === "them") requestSuggestions();
 }
 
 function setLive(text, ja = "") {
@@ -1195,7 +861,7 @@ function switchConv(c) {
   conv = c;
   turns = c.turns;
   nextId = turns.reduce((m, t) => Math.max(m, t.id), 0) + 1;
-  picked = null;
+  pendingJa = [];
   lsSet(LS.current, c.id);
   renderLog();
 }
@@ -1324,7 +990,7 @@ function deleteConv(c) {
 function formatConv(c) {
   const lines = [`ハヤサポEnglish ${fmtDate(c.startedAt)}${c.scene ? `（${sceneLabel(c.scene)}）` : ""}`, ""];
   for (const t of c.turns) {
-    lines.push(`${t.who === "me" ? "自分" : "相手"}: ${t.en}`);
+    lines.push(t.who === "heard" ? t.en : `${t.who === "me" ? "自分" : "相手"}: ${t.en}`);
     if (t.ja) lines.push(`　（${t.ja}）`);
   }
   return lines.join("\n");
@@ -1437,8 +1103,6 @@ function applyShowJa() {
 
 function saveSettings() {
   lsSet(LS.pass, passInput.value.trim());
-  lsSet(LS.turnWait, turnWaitSel.value);
-  lsSet(LS.auto, autoSuggest.checked ? "1" : "0");
   lsSet(LS.showJa, showJa.checked ? "1" : "0");
   lsSet(LS.model, modelSel.value);
   loadNotes();

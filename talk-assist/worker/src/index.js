@@ -30,8 +30,10 @@ const CLAUDE_PRICES = {
 };        // メモ更新に渡す発言数の上限
 
 const SYSTEM_PROMPT = `You help a Japanese speaker who is not confident in English take part in a live English conversation.
-The app transcribes what the other person ("Them") says. Them usually does most of the talking.
-When the user wants to respond, they press a button and read one of your suggestions aloud ("Me").
+The app transcribes everything it hears. Lines are usually labeled "Heard": the speaker is NOT identified, so a line
+may come from the other person ("Them") or from the user. Them usually does most of the talking; the user mostly gives
+short reactions. Work out from content who most likely said what. (Older conversations may use "Them"/"Me" labels.)
+When the user wants to respond, they press a button and read one of your suggestions aloud.
 
 The user pressed the button now. First work out what Them has been saying in the "Last ~30 seconds" part
 (the topic, their point or opinion, and any question to the user); use "Earlier" only to understand it.
@@ -47,11 +49,11 @@ Rules:
   natural and easy for a beginner to read aloud.
 - Be specific, not generic: refer to the actual things, names or ideas Them just mentioned (e.g. "Mario Kart on Steam
   would sell a lot" rather than "That's interesting"). A suggestion that could fit any conversation is a bad suggestion.
-- "Me" lines are what the user already said; build on them and do not repeat them.
+- If a line looks like something the user already said (e.g. their own short answer), build on it and do not repeat it.
 - Fit the conversation so far and the user's profile/scene. Never invent personal facts that contradict the profile.
   If an answer needs a fact you don't know (a time, a number, a name), offer a plausible concrete choice rather than a placeholder.
-- The transcript comes from speech recognition and may contain errors, cut-off sentences, and mislabeled speakers;
-  infer the most likely meaning. A line marked "(still talking)" is what Them is saying right now, possibly unfinished.
+- The transcript comes from speech recognition and may contain errors and cut-off sentences; infer the most likely
+  meaning. A line marked "(still talking)" is what is being said right now, possibly unfinished.
 - If the user gives "言いたいこと" (what they want to say), it may be a full sentence, a short phrase, or just one or two words,
   in Japanese or English (e.g. "釣り", "来週", "price", "もう一回"). Work out from the conversation, especially Them's latest words,
   how the user most likely wants to use it, and make all 4 suggestions natural replies that include that idea —
@@ -89,7 +91,9 @@ const MEETING_GUIDE = `This is an internal company meeting held in English; "The
 const MODE_GUIDES = { lesson: LESSON_GUIDE, meeting: MEETING_GUIDE };
 
 const MEMORY_PROMPT = `You maintain a compact memory notebook for a Japanese user who uses an app to hold English conversations.
-You get the current notebook and a new conversation transcript ("Me" = the user, "Them" = the other person).
+You get the current notebook and a new conversation transcript. "Heard" lines do not say who spoke: the other person
+usually talks most and the user mostly gives short replies, so work out from content who said what
+("Me" = the user, "Them" = the other person, when labeled).
 Return the updated notebook.
 
 Sections (keep these exact Japanese headings, omit a section only if it has nothing):
@@ -165,9 +169,9 @@ async function suggest(request, env) {
   }
   // recent: 💬 を押す直前の約30秒(これに返事する) / background: それより前(理解の助けにだけ使う)
   const lines = (arr) => (Array.isArray(arr) ? arr : [])
-    .filter((h) => (h?.who === "them" || h?.who === "me") && typeof h.en === "string" && h.en.trim())
+    .filter((h) => ["heard", "them", "me"].includes(h?.who) && typeof h.en === "string" && h.en.trim())
     .slice(-MAX_HISTORY)
-    .map((h) => `${h.who === "me" ? "Me" : "Them"}${h.partial ? " (still talking)" : ""}: ${clean(h.en)}`);
+    .map((h) => `${speakerLabel(h.who)}${h.partial ? " (still talking)" : ""}: ${clean(h.en)}`);
   const recent = lines(body.recent);
   const background = lines(body.background);
   if (!recent.length && !background.length && !body.intent) return json({ error: "empty_history" }, 400);
@@ -250,9 +254,9 @@ async function updateMemory(request, env) {
     return json({ error: "invalid_json" }, 400);
   }
   const turns = (Array.isArray(body.turns) ? body.turns : [])
-    .filter((h) => (h?.who === "them" || h?.who === "me") && typeof h.en === "string" && h.en.trim())
+    .filter((h) => ["heard", "them", "me"].includes(h?.who) && typeof h.en === "string" && h.en.trim())
     .slice(-MAX_MEMORY_TURNS)
-    .map((h) => `${h.who === "me" ? "Me" : "Them"}: ${clean(h.en)}`);
+    .map((h) => `${speakerLabel(h.who)}: ${clean(h.en)}`);
   if (!turns.length) return json({ error: "empty_history" }, 400);
 
   const input = [
@@ -333,6 +337,9 @@ async function readDiag(id, env) {
   if (!text) return new Response("Not found (expired or wrong id)", { status: 404 });
   return new Response(text, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 }
+
+// 発言の話し手の表示(いまの版は話し手を区別しないので "Heard")
+const speakerLabel = (who) => ({ me: "Me", them: "Them" })[who] || "Heard";
 
 // 安全上の判定で断られたとき、サーバー側で別のモデルに任せる(Haiku は非対応)
 function fallbackParams(model) {

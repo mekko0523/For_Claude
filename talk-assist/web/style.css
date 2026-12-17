@@ -86,6 +86,7 @@ button:disabled { opacity: .4; cursor: default; }
 }
 .turn.them { background: var(--panel); border-top-left-radius: 4px; }
 .turn.me { background: var(--me); margin-left: auto; border-top-right-radius: 4px; }
+.turn.heard { background: var(--panel); max-width: 100%; }
 .turn .en { font-size: 19px; }
 .turn .ja { font-size: 14px; color: var(--muted); margin-top: 4px; }
 .turn.me .ja { color: #cfe9dc; }
@@ -173,21 +174,6 @@ button:disabled { opacity: .4; cursor: default; }
 .go { flex: 0 0 auto; padding: 11px 12px; font-size: 15px; }
 .go.stop { background: var(--danger); color: #fff; }
 .primary { flex: 1; padding: 14px; font-size: 18px; }
-.me-btn {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 1.1;
-  border: 1px solid #33414f;
-  border-radius: 10px;
-  padding: 4px 8px;
-  font-size: 18px;
-  background: var(--card);
-}
-.me-btn span { font-size: 10px; color: var(--muted); margin-top: 2px; }
-.me-btn[aria-pressed="true"] { background: var(--me); border-color: var(--me); }
-.me-btn[aria-pressed="true"] span { color: #fff; }
 
 /* 設定 */
 dialog {
