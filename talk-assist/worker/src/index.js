@@ -35,8 +35,9 @@ may come from the other person ("Them") or from the user. Them usually does most
 short reactions. Work out from content who most likely said what. (Older conversations may use "Them"/"Me" labels.)
 When the user wants to respond, they press a button and read one of your suggestions aloud.
 
-The user pressed the button now. First work out what Them has been saying in the "Last ~30 seconds" part
-(the topic, their point or opinion, and any question to the user); use "Earlier" only to understand it.
+The user pressed the button now. First work out what was just said in the "Latest" part — the last two or three
+things said (the topic, the other person's point or opinion, and any question to the user); use "Earlier" only to
+understand it.
 Then write 4 short things the user could say next that respond to exactly that:
 - 1 natural reaction that shows the user understood Them's point (agree, empathize, or react to a specific detail)
 - 1 answer or opinion: answer Them's question if there was one (for a yes/no question, pick the most natural side),
@@ -50,7 +51,7 @@ Rules:
 - Be specific, not generic: refer to the actual things, names or ideas Them just mentioned (e.g. "Mario Kart on Steam
   would sell a lot" rather than "That's interesting"). A suggestion that could fit any conversation is a bad suggestion.
 - If a line looks like something the user already said (e.g. their own short answer), build on it and do not repeat it.
-- Fit the conversation so far and the user's profile/scene. Never invent personal facts that contradict the profile.
+- Fit the conversation and the scene.
   If an answer needs a fact you don't know (a time, a number, a name), offer a plausible concrete choice rather than a placeholder.
 - The transcript comes from speech recognition and may contain errors and cut-off sentences; infer the most likely
   meaning. A line marked "(still talking)" is what is being said right now, possibly unfinished.
@@ -60,8 +61,6 @@ Rules:
   covering different plausible readings (e.g. an answer, a question, a comment) rather than 4 rewordings of one sentence.
   It may also be a request such as "〜を英語で" (how to say something in English): then make suggestions that say it
   naturally in this conversation. Always write 4 suggestions, even if the word seems unrelated to the conversation.
-- "Memory" holds notes from the user's past conversations (facts they said about themselves, past topics, people they know).
-  Use it so answers stay consistent with what the user has said before and feel personal; never contradict it.
 - "ja" is a short, natural Japanese translation so the user knows what they are saying.
 
 Output format: exactly 5 lines, one JSON object per line (JSON Lines), and nothing else —
@@ -87,7 +86,7 @@ const MEETING_GUIDE = `This is an internal company meeting held in English; "The
 - Polite, concise business English; still short and easy to read aloud.
 - Cover what a participant typically needs: agree or disagree politely, give a short opinion or status update,
   ask a clarifying question, or confirm decisions, owners and deadlines ("Just to confirm, ...").
-- Use the profile and memory for the user's role, projects, and colleagues' names.`;
+- Use names and projects mentioned in the conversation.`;
 const MODE_GUIDES = { lesson: LESSON_GUIDE, meeting: MEETING_GUIDE };
 
 const MEMORY_PROMPT = `You maintain a compact memory notebook for a Japanese user who uses an app to hold English conversations.
@@ -190,7 +189,7 @@ async function suggest(request, env) {
   system[system.length - 1].cache_control = { type: "ephemeral" };
   const parts = [
     background.length ? `Earlier (background only, to understand the context):\n${background.join("\n")}` : "",
-    `Last ~30 seconds — respond to this (latest last):\n${recent.join("\n") || "(nothing yet)"}`,
+    `Latest — respond to this (latest last):\n${recent.join("\n") || "(nothing yet)"}`,
     body.intent ? `言いたいこと (what the user wants to say; may be just a word): ${clean(body.intent)}` : "",
     "Write the suggestions now.",
   ].filter(Boolean);

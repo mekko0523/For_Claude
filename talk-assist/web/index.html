@@ -18,7 +18,6 @@
   <header class="bar">
     <div class="status"><span id="dot" class="dot"></span><span id="statusText">停止中</span><span id="usage" class="usage"></span></div>
     <div class="bar-actions">
-      <button id="notesBtn" class="icon-btn" type="button" aria-label="自己紹介と覚えていること">👤</button>
       <button id="historyBtn" class="icon-btn" type="button" aria-label="会話の記録">📜</button>
       <button id="newBtn" class="icon-btn" type="button" aria-label="新しい会話">🗒️</button>
       <button id="settingsBtn" class="icon-btn" type="button" aria-label="設定">⚙️</button>
@@ -66,32 +65,11 @@
         </select>
       </label>
       <label class="check"><input id="showJa" type="checkbox" checked> 日本語訳を表示する</label>
-      <p class="hint">合言葉と設定はこの端末にだけ保存されます。自己紹介メモと覚えていることは 👤 から開けます（サーバーに保存されるので消えません）。</p>
+      <p class="hint">合言葉と設定はこの端末にだけ保存されます。</p>
       <div class="settings-actions">
         <button value="close" class="primary">閉じる</button>
       </div>
     </form>
-  </dialog>
-
-  <dialog id="notes">
-    <div class="settings-form">
-      <div class="dlg-head">
-        <h2>自分のメモ</h2>
-        <button id="notesClose" class="chip" type="button">閉じる</button>
-      </div>
-      <details id="profileBox" class="fold">
-        <summary>自己紹介メモ<span class="fold-hint">返事の中身に使います</span></summary>
-        <textarea id="profile" rows="7" placeholder="例：名前は田中。日本の農薬メーカーで営業。英会話を週1回習っている。趣味は釣り。"></textarea>
-      </details>
-      <details id="memoryBox" class="fold">
-        <summary>覚えていること<span class="fold-hint">会話が終わるたびに自動で更新</span></summary>
-        <textarea id="memory" rows="12" placeholder="過去の会話で話した内容・話題・続きの話がここにたまります。直接書き直してもかまいません。"></textarea>
-        <div class="row">
-          <button id="memoryBtn" class="chip" type="button">今の会話から更新</button>
-        </div>
-      </details>
-      <p id="notesStatus" class="hint"></p>
-    </div>
   </dialog>
 
   <dialog id="history">

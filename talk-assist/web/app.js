@@ -11,7 +11,6 @@ const MAX_CONVS = 60;                   // 端末に残す会話の数(古いも
 // 使用量の表示(概算)。Soniox は送った音声の長さで課金される。Claude の料金は Worker が計算して返す
 const SONIOX_USD_PER_HOUR = 0.12;
 const PCM_BYTES_PER_SEC = SONIOX_SAMPLE_RATE * 2; // 16kHz・16bit・モノラル
-const MEMORY_MIN_NEW_TURNS = 4;         // 新しい発言がこれ以上あれば、停止時に「覚えていること」を更新する
 // 場面(画面上部のボタンで切り替え)。mode があるものは Worker で専用の指示を足す
 const SCENES = [
   { key: "", label: "指定なし", en: "" },
@@ -25,12 +24,11 @@ const SCENES = [
 ];
 // 以前の版で保存した場面の英文 → 新しい場面
 const OLD_SCENES = { "English lesson: 1-on-1 online or in-person lesson with an English teacher": "lesson" };
-const HISTORY_FOR_CLAUDE = 30;          // 候補作りに使う直近の発言数
-// 💬 を押したときは、直前の約30秒に聞こえた内容をもとに返答案を作る(それより前は背景として少しだけ渡す)
-const RECENT_WINDOW_MS = 30_000;
-const RECENT_MIN_CHARS = 150;           // 30秒の中身がこれより少なければ、直前の発言をさかのぼって足す
-const BACKGROUND_CHARS = 800;
-const PREFETCH_MAX_AGE_MS = 20_000;     // 先読みがこれより古ければ使わない(30秒の範囲がずれるため)
+// 💬 を押したときは、直前の2〜3つのかたまり(二言三言)に返事する返答案を作る。その前の数個は背景として短く渡す
+const RECENT_BLOCKS = 3;
+const RECENT_MAX_CHARS = 700;
+const BACKGROUND_BLOCKS = 4;
+const BACKGROUND_CHARS = 500;
 // ===== 文の区切り =====
 // 聞こえた英語を「ちょうどいい長さの文のかたまり」に区切って、英語と日本語訳を並べて表示する(話し手は区別しない)
 const SONIOX_ENDPOINT_MS = 1000;        // Soniox が話の切れ目(<end>)を出すまでの最大の待ち
@@ -43,11 +41,6 @@ const JA_IDLE_DONE_MS = 1200;           // 和訳が届き始めてから、こ�
 const JA_GIVE_UP_MS = 8000;             // 区切ってからこの時間たったら、和訳を待つのをやめる
 // 相づち・つなぎの言葉だけかどうか(返答案作りのときは除く)
 const FILLER_WORDS = new Set("yeah yes yep yup ya yah mm mmm hmm hm mhm mmhm uh huh uhhuh um uhm umm er ah oh ooh okay ok alright right sure so well no nope really nice good great cool wow exactly understood i see indeed true totally".split(" "));
-// 先読み: 相手の話が少し途切れたら、裏でそこまでの返答案を作っておく(💬 を押したらすぐ出せるように)。
-// 作りすぎて Claude の1分あたりの上限に当たらないよう、間隔をあけ、上限に当たったらしばらく休む
-const PREFETCH_PAUSE_MS = 1200;
-const PREFETCH_MIN_INTERVAL_MS = 8000;
-const PREFETCH_BACKOFF_MS = 60_000;
 const LISTENING_TEXT = "聞き取っています。返事をしたいときに 💬 を押してください";
 const MAX_DIAG = 3000;                  // 1つの会話に残す診断ログの数
 const DIAG_KEEP_CONVS = 5;              // 診断ログを残す会話の数(新しいものから)
@@ -71,16 +64,11 @@ const statusText = $("statusText");
 const noticeEl = $("notice");
 const settings = $("settings");
 const passInput = $("passphrase");
-const profileInput = $("profile");
 const sceneBar = $("sceneBar");
 const showJa = $("showJa");
 const modelSel = $("modelSel");
 const intentForm = $("intentForm");
 const intentInput = $("intent");
-const memoryInput = $("memory");
-const memoryBtn = $("memoryBtn");
-const notesDlg = $("notes");
-const notesStatus = $("notesStatus");
 const historyDlg = $("history");
 const histList = $("histList");
 const histView = $("histView");
@@ -104,29 +92,22 @@ let pendingJa = [];              // 区切ったあと、まだ和訳が届き�
 let liveText = "";               // 話している途中の英語(確定前も含む。💬 を押したときは、これも返答案作りに使う)
 let followLog = true;            // 会話ログを最新に合わせて動かすか(上にスクロールして読んでいる間は動かさない)
 let composing = false;           // 日本語入力の変換中(変換を確定する Enter を「送る」と間違えないため)
-const prefetch = { job: null, key: "", timer: null, lastAt: 0, blockedUntil: 0 };
 // 会話は端末に複数残す: [{ id, startedAt, updatedAt, scene, memUpTo, turns: [{ id, at, who: "heard", en, ja }] }]
 // (以前の版の会話には who: "them" | "me" の発言も残っている)
 let convs = loadConvs();
 let conv = convs.find((c) => c.id === lsGet(LS.current)) || newConv();
 let turns = conv.turns;
 let nextId = turns.reduce((m, t) => Math.max(m, t.id), 0) + 1;
-let memoryBusy = false;
-let notesDirty = false;          // 自己紹介メモ・覚えていることを書き換えて、まだサーバーに保存していない
-let notesTimer = null;
 let viewingConv = null;          // 記録画面で開いている会話
 let suggestions = [];            // 表示中の候補 [{ kind, en, ja }]
 let suggestCtl = null;           // 候補作りの通信(新しい発言が来たら取り消す)
 
 // ===== 初期化 =====
 passInput.value = lsGet(LS.pass) || "";
-// 自己紹介メモと覚えていることはサーバーに保存する。端末の値は表示を速くするための控え
-profileInput.value = lsGet(LS.profile) || "";
 let sceneKey = lsGet(LS.scene) ?? migrateScene(lsGet(LS.oldScene));
 renderSceneBar();
 showJa.checked = lsGet(LS.showJa) !== "0";
 modelSel.value = ["opus", "sonnet"].includes(lsGet(LS.model)) ? lsGet(LS.model) : "haiku";
-memoryInput.value = lsGet(LS.memory) || "";
 applyShowJa();
 renderLog();
 
@@ -140,14 +121,6 @@ $("histCopy").addEventListener("click", () => viewingConv && copyText(formatConv
 $("histContinue").addEventListener("click", () => viewingConv && continueConv(viewingConv));
 $("histDelete").addEventListener("click", () => viewingConv && deleteConv(viewingConv));
 $("histDiag").addEventListener("click", () => viewingConv && sendDiag(viewingConv));
-memoryBtn.addEventListener("click", () => updateMemory(conv, { force: true }));
-$("notesBtn").addEventListener("click", () => { loadNotes(); notesDlg.showModal(); });
-$("notesClose").addEventListener("click", () => notesDlg.close());
-notesDlg.addEventListener("close", () => saveNotes());
-for (const box of [profileInput, memoryInput]) {
-  box.addEventListener("input", () => { notesDirty = true; clearTimeout(notesTimer); notesTimer = setTimeout(saveNotes, 1_500); });
-  box.addEventListener("blur", () => saveNotes());
-}
 // 💬: ここまでの話(相手が話している途中ならその分も)を踏まえた返答案を作る
 regenBtn.addEventListener("click", () => requestSuggestions({ reason: "button" }));
 intentInput.addEventListener("compositionstart", () => { composing = true; });
@@ -175,7 +148,6 @@ showJa.addEventListener("change", applyShowJa);
 document.addEventListener("visibilitychange", onVisibility);
 
 if (!passInput.value) settings.showModal();
-else loadNotes();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
 // ===== 開始・停止 =====
@@ -216,7 +188,6 @@ async function start() {
 function stop(message = "", isError = false) {
   generation++;
   closeBlock("stop");
-  dropPrefetch();
   if (state !== "idle") diag("stop", { message });
   closeSocket();
   if (audio) {
@@ -233,7 +204,6 @@ function stop(message = "", isError = false) {
   if (message) showNotice(message, isError);
   if (hasUsage(conv)) saveTurns(); // 聞き取った時間を保存
   renderUsage();
-  updateMemory(conv);
 }
 
 function tick() {
@@ -385,12 +355,12 @@ function handleSoniox(raw) {
       continue;
     }
     lastHeardAt = Date.now();
-    clearTimeout(prefetch.timer); // 話している間は先読みしない
     if (!t.is_final) { prov += t.text; continue; }
     // 長すぎるかたまりは、単語の切れ目で区切る(文の終わりを待たない)
     if (cur && cur.en.length >= SPLIT_MAX_CHARS && /^\s/.test(t.text)) closeBlock("long");
     if (!cur) cur = { en: "", ja: "", lastAt: 0 };
-    cur.en += t.text;
+    // 区切りのあとの最初の単語は前に空白が付かないことがあるので、文の終わりのあとには空白を入れる
+    cur.en += /[.?!,;:]$/.test(cur.en) && /^[A-Za-z0-9"']/.test(t.text) ? ` ${t.text}` : t.text;
     cur.lastAt = Date.now();
     // 十分な長さになって文が終わったら、話が続いていても区切る
     if (cur.en.trim().length >= SPLIT_MIN_CHARS && /[.?!]["')\]]?\s*$/.test(cur.en)) closeBlock("sentence");
@@ -415,7 +385,6 @@ function closeBlock(reason) {
   liveText = "";
   setLive("");
   diag("block", { reason, en, ja: t.ja || undefined });
-  if (reason !== "stop") schedulePrefetch();
 }
 
 // 確定した和訳の文字を、まだ和訳が届き切っていない一番古いかたまりに付ける(なければ話している途中のかたまり)
@@ -510,58 +479,39 @@ function sendDiag(c) {
 try { localStorage.removeItem(LS.levels); } catch {}
 
 // ===== 返答候補(Claude) =====
-// 言いたいことの欄に何か入っていれば、それも使う。相手が話している途中なら、途中までの英語も含める
-// hidden: 先読み(裏で作るだけで表示しない。表示中の返答案もそのまま)
-function requestSuggestions({ intent = intentInput.value.trim(), reason = "manual", hidden = false, retry = false } = {}) {
+// 言いたいことの欄に何か入っていれば、それも使う。話している途中なら、途中までの英語も含める
+function requestSuggestions({ intent = intentInput.value.trim(), reason = "manual", retry = false } = {}) {
   if (!turns.length && !intent && !liveText) {
-    if (!hidden) setCardsPlaceholder("まだ会話がありません。相手が話してから 💬 を押してください");
+    setCardsPlaceholder("まだ何も聞き取れていません。相手が話してから 💬 を押してください");
     return null;
   }
-  if (!passInput.value.trim()) { if (!hidden) settings.showModal(); return null; }
-  // 先読みしてあり、そのあと相手が新しく話していなければ、それをすぐ出す
-  if (!hidden) {
-    diag("press", { reason, intent: intent || undefined, live: liveText ? liveText.slice(-80) : undefined });
-  }
-  if (!hidden && !intent && usablePrefetch()) {
-    const job = prefetch.job;
-    prefetch.job = null;
-    suggestCtl?.abort();
-    job.reason = `${reason}+prefetch`;
-    job.startedAt = performance.now();
-    diag("prefetchHit", { readyMs: job.done ? Math.round(job.doneAt - job.createdAt) : null });
-    revealJob(job);
-    return job;
-  }
-  if (!hidden) {
-    dropPrefetch();
-    suggestCtl?.abort(); // 作っている途中の返答案は取り消す
-  }
+  if (!passInput.value.trim()) { settings.showModal(); return null; }
+  diag("press", { reason, intent: intent || undefined, live: liveText ? liveText.slice(-80) : undefined });
+  suggestCtl?.abort(); // 作っている途中の返答案は取り消す
   const ctl = new AbortController();
   const job = {
     ctl, intent, reason, retry, revealed: false, aborted: false, lines: [], shown: 0, raw: "", live: liveText,
-    startedAt: performance.now(), createdAt: performance.now(), title: intent ? `「${intent}」の言い方` : "返答案",
-    abort() { this.aborted = true; ctl.abort(); diag("suggest", { reason, aborted: true, revealed: this.revealed }); },
+    startedAt: performance.now(), title: intent ? `「${intent}」の言い方` : "返答案",
   };
-  if (!hidden) revealJob(job);
+  revealJob(job);
   runJob(job);
   return job;
 }
 
-// 直前の約30秒に区切ったかたまり(少なすぎればさかのぼって数個)と、それより前の背景(短く)。
-// かたまりは区切ったときの時刻(at)で選ぶ
+// 直前の2〜3つのかたまり(相づちだけのものは除く)と、その前の数個(背景)
 function recentWindow() {
-  const now = Date.now();
-  const list = turns.slice(-HISTORY_FOR_CLAUDE).map(({ who, en, at }) => ({ who, en, at: at || 0 }));
-  const meaningful = (h) => (isFiller(h.en) ? 0 : h.en.length);
-  let start = list.findIndex((h) => now - h.at <= RECENT_WINDOW_MS);
-  if (start < 0) start = list.length;
-  let chars = list.slice(start).reduce((a, h) => a + meaningful(h), 0);
-  while (start > 0 && chars < RECENT_MIN_CHARS) chars += meaningful(list[--start]);
-  const recent = tidyLines(list.slice(start));
+  const list = tidyLines(turns.slice(-(RECENT_BLOCKS + BACKGROUND_BLOCKS + 10)));
+  const recent = [];
+  let chars = 0;
+  while (list.length && recent.length < RECENT_BLOCKS && chars < RECENT_MAX_CHARS) {
+    const h = list.pop();
+    recent.unshift(h);
+    chars += h.en.length;
+  }
   const background = [];
   let budget = BACKGROUND_CHARS;
-  for (const h of tidyLines(list.slice(0, start)).reverse()) {
-    if (budget <= 0) break;
+  while (list.length && background.length < BACKGROUND_BLOCKS && budget > 0) {
+    const h = list.pop();
     const en = h.en.length > budget ? `… ${h.en.slice(-budget)}` : h.en;
     background.unshift({ who: h.who, en });
     budget -= en.length;
@@ -569,62 +519,12 @@ function recentWindow() {
   return { recent, background };
 }
 
-// AI に渡す前に整える: 相づちだけの発言(Mm-hmm, Yeah など)は落とし、続いているかたまりは1つにつなげる
+// AI に渡す前に整える: 相づちだけのかたまり(Mm-hmm, Yeah など)は落とす
 function tidyLines(list) {
-  const out = [];
-  for (const h of list) {
-    if (isFiller(h.en)) continue;
-    const en = h.en.replace(/^[—–-]+\s*/, "").replace(/\s*[—–]+$/, "").trim();
-    if (!en) continue;
-    const last = out[out.length - 1];
-    if (last && last.who === h.who) last.en = `${last.en} ${en}`;
-    else out.push({ who: h.who, en });
-  }
-  return out;
-}
-
-// ===== 先読み =====
-// 相手の話の区切り: 少し間があいたら(だれかが話し始めたら handleSoniox で止まる)、そこまでの返答案を裏で作る
-function schedulePrefetch() {
-  clearTimeout(prefetch.timer);
-  const now = Date.now();
-  if (now < prefetch.blockedUntil || document.visibilityState !== "visible") return;
-  const wait = Math.max(PREFETCH_PAUSE_MS, prefetch.lastAt + PREFETCH_MIN_INTERVAL_MS - now);
-  prefetch.timer = setTimeout(runPrefetch, wait);
-}
-
-function runPrefetch() {
-  if (state !== "live" || liveText || Date.now() < prefetch.blockedUntil) return;
-  const key = historyKey();
-  if (prefetch.job && prefetch.key === key && !prefetch.job.aborted && !prefetch.job.error) return; // 作り直す必要なし
-  dropPrefetch();
-  const job = requestSuggestions({ reason: "prefetch", hidden: true, intent: "" });
-  if (!job) return;
-  prefetch.job = job;
-  prefetch.key = key;
-  prefetch.lastAt = Date.now();
-}
-
-// 先読みした時点から会話が進んでいない(相手が話している途中でもない)ときだけ使える
-function usablePrefetch() {
-  const j = prefetch.job;
-  return j && !j.aborted && !j.error && !j.revealed && prefetch.key === historyKey() && (!liveText || isFiller(liveText))
-    && performance.now() - j.createdAt < PREFETCH_MAX_AGE_MS;
-}
-
-function dropPrefetch() {
-  clearTimeout(prefetch.timer);
-  if (prefetch.job && !prefetch.job.revealed) {
-    prefetch.job.aborted = true;
-    prefetch.job.ctl.abort();
-  }
-  prefetch.job = null;
-}
-
-// 返答案作りに使う会話の中身が変わったかどうかの目印
-function historyKey() {
-  const t = turns[turns.length - 1];
-  return t ? `${t.id}:${t.en.length}` : "";
+  return list
+    .filter((h) => !isFiller(h.en))
+    .map((h) => ({ who: h.who, en: h.en.replace(/^[—–-]+\s*/, "").replace(/\s*[—–]+$/, "").trim() }))
+    .filter((h) => h.en);
 }
 
 async function runJob(job) {
@@ -633,7 +533,7 @@ async function runJob(job) {
   try {
     const res = await api("/api/suggest", {
       recent, background, intent: job.intent, scene: sceneText(), mode: currentScene().mode || "",
-      profile: profileInput.value.trim(), memory: memoryInput.value.trim(), model: modelSel.value,
+      model: modelSel.value,
     }, job.ctl.signal);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
@@ -650,10 +550,7 @@ async function runJob(job) {
         const line = (nl >= 0 ? buf.slice(0, nl) : buf).trim();
         buf = nl >= 0 ? buf.slice(nl + 1) : "";
         if (job.aborted) return;
-        if (job.revealed) showJobLine(job, line);
-        else if (line.includes('"kind":"usage"')) handleSuggestionLine(line, job); // 料金は表示前でも数える
-        else if (line.includes('"error"')) hiddenJobError(job, line);
-        else job.lines.push(line);
+        showJobLine(job, line);
       }
       if (done) break;
     }
@@ -671,15 +568,6 @@ async function runJob(job) {
   } finally {
     if (job.revealed && !job.aborted) finishJob(job);
   }
-}
-
-// 先読みのエラーは画面に出さずに記録だけする。上限に当たったら先読みをしばらく休む
-function hiddenJobError(job, line) {
-  let obj = {};
-  try { obj = JSON.parse(line.replace(/,\s*$/, "")); } catch {}
-  job.error = obj.error || "unknown";
-  if (obj.error === "rate_limited") prefetch.blockedUntil = Date.now() + PREFETCH_BACKOFF_MS;
-  diag("error", { where: job.reason, error: job.error, message: String(obj.message || "").slice(0, 300) });
 }
 
 // 作っておいた候補を表示する(まだ作っている途中なら、届いた分から順に出す)
@@ -721,7 +609,7 @@ function finishJob(job) {
     return;
   }
   if (!job.shown) {
-    setCardsPlaceholder("返答案を作れませんでした。もう一度 💬 を押してください");
+    setCardsPlaceholder(`返答案を作れませんでした${job.error ? `（${job.error}）` : ""}。もう一度 💬 を押してください`);
     diag("noCards", { reason: job.reason, error: job.error || null, raw: job.raw.slice(0, 600) });
   }
   regenBtn.disabled = false;
@@ -732,6 +620,10 @@ function finishJob(job) {
 // 形の崩れ(末尾のカンマ、配列でまとめて返す)にもできるだけ対応する
 function handleSuggestionLine(line, job) {
   line = line.replace(/,\s*$/, "");
+  // 前後に余計な文字(```json など)が付いていても、{ … } の部分を読む
+  if (!line.startsWith("{") && !line.startsWith("[") && line.includes("{") && line.includes("}")) {
+    line = line.slice(line.indexOf("{"), line.lastIndexOf("}") + 1);
+  }
   if (line.startsWith("[")) {
     let arr;
     try { arr = JSON.parse(line); } catch { return false; }
@@ -746,7 +638,6 @@ function handleSuggestionLine(line, job) {
       : obj.error === "anthropic_auth" ? "Claude の API キーが無効です（GitHub Secret の ANTHROPIC_API_KEY を確認してください）"
       : `返答案作りでエラー: ${obj.message || obj.error}`;
     if (job) job.error = msg;
-    if (obj.error === "rate_limited") prefetch.blockedUntil = Date.now() + PREFETCH_BACKOFF_MS;
     diag("error", { where: "suggestStream", error: obj.error, message: String(obj.message || "").slice(0, 300) });
     showNotice(msg, true);
     return false;
@@ -852,7 +743,6 @@ function newConversation() {
   if (!turns.length) return;
   if (!confirm("新しい会話を始めますか？（今の会話は 📜 記録 に残ります）")) return;
   if (state !== "idle") stop();
-  updateMemory(conv, { force: true });
   switchConv(newConv());
   showNotice("");
 }
@@ -971,7 +861,6 @@ function showHistoryConv(c) {
 
 function continueConv(c) {
   if (state !== "idle") stop();
-  else updateMemory(conv);
   switchConv(c);
   historyDlg.close();
 }
@@ -1023,44 +912,6 @@ function fmtDate(ms) {
   return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-// ===== 覚えていること(過去の会話のメモ) =====
-// 会話のうち、まだメモに反映していない発言だけを Claude に渡して、メモを更新する
-async function updateMemory(c, { force = false } = {}) {
-  const fresh = c.turns.filter((t) => t.id > (c.memUpTo || 0));
-  if (memoryBusy || !fresh.length || (!force && fresh.length < MEMORY_MIN_NEW_TURNS)) {
-    if (force && !fresh.length) notesStatus.textContent = "新しい発言はありません";
-    return;
-  }
-  if (!passInput.value.trim()) return;
-  memoryBusy = true;
-  memoryBtn.disabled = true;
-  notesStatus.textContent = "覚えていることを更新中…";
-  const upTo = fresh[fresh.length - 1].id;
-  try {
-    await saveNotes(); // 手で書き直した内容を先にサーバーへ(サーバーはそれを元に更新する)
-    const res = await api("/api/memory", {
-      memory: memoryInput.value.trim(),
-      turns: fresh.map((t) => ({ who: t.who, en: t.en })),
-      profile: profileInput.value.trim(),
-      scene: c.scene || sceneText(),
-      date: fmtDate(c.startedAt),
-      model: modelSel.value,
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.memory) throw new Error(apiErrorMessage(res.status, data, "「覚えていること」の更新"));
-    addClaudeUsage(c, data.usage);
-    memoryInput.value = data.memory;
-    lsSet(LS.memory, data.memory);
-    c.memUpTo = upTo;
-    saveTurns();
-    notesStatus.textContent = `覚えていることを ${fmtDate(Date.now())} に更新しました`;
-  } catch (err) {
-    notesStatus.textContent = err?.message || String(err);
-  } finally {
-    memoryBusy = false;
-    memoryBtn.disabled = false;
-  }
-}
 
 function updateEmpty() {
   emptyEl.hidden = turns.length > 0 || !liveEl.hidden;
@@ -1105,7 +956,6 @@ function saveSettings() {
   lsSet(LS.pass, passInput.value.trim());
   lsSet(LS.showJa, showJa.checked ? "1" : "0");
   lsSet(LS.model, modelSel.value);
-  loadNotes();
 }
 
 function sceneText() {
@@ -1136,45 +986,6 @@ function renderSceneBar() {
     return b;
   }));
   sceneBar.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: "nearest", block: "nearest" });
-}
-
-// ===== 自己紹介メモ・覚えていること(サーバーに保存) =====
-async function loadNotes() {
-  if (!passInput.value.trim() || notesDirty) return;
-  try {
-    const res = await api("/api/notes", {});
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(apiErrorMessage(res.status, data, "メモの読み込み"));
-    if (notesDirty) return;
-    // サーバーが空で端末にだけ残っているもの(以前の版の入力)は、サーバーへ移す
-    const migrate = {};
-    if (!data.profile && profileInput.value.trim()) migrate.profile = profileInput.value;
-    if (!data.memory && memoryInput.value.trim()) migrate.memory = memoryInput.value;
-    if (data.profile) profileInput.value = data.profile;
-    if (data.memory) memoryInput.value = data.memory;
-    lsSet(LS.profile, profileInput.value);
-    lsSet(LS.memory, memoryInput.value);
-    if (Object.keys(migrate).length) await api("/api/notes", { save: migrate });
-  } catch (err) {
-    notesStatus.textContent = err?.message || String(err);
-  }
-}
-
-async function saveNotes() {
-  clearTimeout(notesTimer);
-  lsSet(LS.profile, profileInput.value);
-  lsSet(LS.memory, memoryInput.value);
-  if (!notesDirty || !passInput.value.trim()) return;
-  notesDirty = false;
-  try {
-    const res = await api("/api/notes", { save: { profile: profileInput.value, memory: memoryInput.value } });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(apiErrorMessage(res.status, data, "メモの保存"));
-    notesStatus.textContent = "保存しました";
-  } catch (err) {
-    notesDirty = true;
-    notesStatus.textContent = err?.message || String(err);
-  }
 }
 
 // iOS は画面を離れるとマイクが止まることがある。戻ってきたら確認する
