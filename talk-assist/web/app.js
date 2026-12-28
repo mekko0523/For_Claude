@@ -1060,8 +1060,9 @@ function el(tag, cls, text) {
   return n;
 }
 
+// 保存してある発言で読み込むもの: 聞こえたかたまり(heard)と、以前の版の「相手」「自分」
 function validTurns(arr) {
-  return Array.isArray(arr) ? arr.filter((t) => t && (t.who === "them" || t.who === "me") && typeof t.en === "string") : [];
+  return Array.isArray(arr) ? arr.filter((t) => t && ["heard", "them", "me"].includes(t.who) && typeof t.en === "string") : [];
 }
 
 function loadConvs() {
@@ -1070,6 +1071,8 @@ function loadConvs() {
     const arr = JSON.parse(lsGet(LS.convs) || "[]");
     if (Array.isArray(arr)) list = arr.filter((c) => c && typeof c.id === "string").map((c) => ({ ...c, turns: validTurns(c.turns), usage: { ...emptyUsage(), ...(c.usage || {}) } }));
   } catch {}
+  // 前の版で、読み込むたびに聞こえたかたまりが消えていた。診断ログに残っている分から戻す
+  list.forEach(restoreFromDiag);
   // 以前の版(会話が1つだけ)の記録を引き継ぐ
   const old = (() => { try { return validTurns(JSON.parse(lsGet(LS.turns) || "[]")); } catch { return []; } })();
   if (old.length && !list.length) {
@@ -1080,6 +1083,15 @@ function loadConvs() {
   }
   try { localStorage.removeItem(LS.turns); } catch {}
   return list;
+}
+
+// 診断ログの「かたまり」の記録(英語と、区切ったときまでの和訳)から、消えてしまったかたまりを戻す
+function restoreFromDiag(c) {
+  const blocks = (c.diag || []).filter((d) => d.ev === "block" && typeof d.en === "string" && d.en);
+  if (blocks.length <= c.turns.filter((t) => t.who === "heard").length) return;
+  let id = c.turns.reduce((m, t) => Math.max(m, t.id), 0);
+  const restored = blocks.map((b) => ({ id: ++id, at: c.startedAt + b.t * 1000, who: "heard", en: b.en, ja: b.ja || "" }));
+  c.turns = [...c.turns.filter((t) => t.who !== "heard"), ...restored].sort((a, b) => (a.at || 0) - (b.at || 0));
 }
 
 // 今の会話を含めて保存する(空の会話は残さない。入りきらなければ古い会話から消す)
