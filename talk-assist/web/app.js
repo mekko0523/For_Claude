@@ -585,7 +585,7 @@ function revealJob(job) {
 }
 
 function showJobLine(job, line) {
-  if (job.raw.length < 600) job.raw += `${line}\n`;
+  if (job.raw.length < 4000) job.raw += `${line}\n`;
   if (handleSuggestionLine(line, job) && ++job.shown === 1) {
     if (noticeEl.classList.contains("error")) showNotice(""); // 前の失敗のお知らせは消す
     // 相手の発言が終わってから(手動のときは押してから)最初の候補が出るまでの時間
@@ -601,6 +601,8 @@ function finishJob(job) {
   if (suggestCtl !== job.ctl) return;
   suggestCtl = null;
   cardsEl.querySelectorAll(".loading").forEach((n) => n.remove());
+  // 1行1つの形で返ってこなかった(複数行に分かれた JSON、ふつうの文章など)ときは、中から英文を拾って出す
+  if (!job.shown && !job.error) job.shown = salvageCards(job.raw);
   if (!job.shown && !job.error && !job.retry) {
     // 返答案が1つも届かなかった(形の崩れなど)ときは、1回だけ自動で作り直す
     diag("noCards", { reason: job.reason, raw: job.raw.slice(0, 600), retrying: true });
@@ -614,6 +616,26 @@ function finishJob(job) {
   }
   regenBtn.disabled = false;
   diag("reveal", { reason: job.reason, cards: job.shown, genMs: Math.round(performance.now() - job.startedAt) });
+}
+
+// AI の返事が決まった形でなかったときの救済: "en": "…" を拾う。なければ英語の行をそのまま候補にする。出した数を返す
+function salvageCards(raw) {
+  let n = 0;
+  const unq = (x) => { try { return JSON.parse(`"${x}"`); } catch { return x; } };
+  const re = /"en"\s*:\s*"((?:[^"\\]|\\.)*)"(?:[\s\S]{0,40}?"ja"\s*:\s*"((?:[^"\\]|\\.)*)")?/g;
+  for (const m of raw.matchAll(re)) {
+    if (n >= 4) break;
+    if (handleSuggestionLine(JSON.stringify({ kind: "answer", en: unq(m[1]), ja: m[2] ? unq(m[2]) : "" }))) n++;
+  }
+  if (n) return n;
+  for (const line of raw.split("\n")) {
+    if (n >= 4) break;
+    const t = line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim();
+    const letters = (t.match(/[A-Za-z]/g) || []).length;
+    if (t.length < 3 || t.startsWith("{") || t.startsWith("```") || /[:：]$/.test(t) || letters < t.length * 0.5) continue;
+    if (handleSuggestionLine(JSON.stringify({ kind: "answer", en: t, ja: "" }))) n++;
+  }
+  return n;
 }
 
 // 1行 = 1つの JSON。和訳なら発言に付け、候補ならカードを足す。カードを足したら true。
