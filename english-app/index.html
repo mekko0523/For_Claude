@@ -1,4 +1,6 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Chunk Daily</title>
+<meta name="claude:search" content="A daily English speaking practice app for everyday life and travel. Each day brings ten spoken phrase patterns with audio for shadowing, then a quick voice test that turns Japanese prompts into English. A record tab tracks streaks, mastered and weak phrases over a 90-day plan. Phrasebook, flashcards, spaced repetition.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap">
@@ -61,7 +63,7 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; b
 .brand h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
 .brand h1 span { background: linear-gradient(transparent 55%, var(--mark) 55%); color: inherit; padding: 0 2px; }
 .daypill { font-family: var(--mono); font-size: 12px; color: var(--muted); }
-nav.tabs { display: grid; grid-template-columns: repeat(4, 1fr); }
+nav.tabs { display: grid; grid-template-columns: repeat(3, 1fr); }
 nav.tabs a { text-align: center; padding: 8px 4px 10px; color: var(--muted); text-decoration: none; font-weight: 700; font-size: 14px; border-bottom: 3px solid transparent; position: relative; }
 nav.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
 nav.tabs a .dot { position: absolute; top: 6px; margin-left: 2px; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
@@ -99,7 +101,7 @@ textarea, input[type="search"] { width: 100%; font: inherit; font-size: 16px; co
 .hero { display: flex; flex-direction: column; gap: 6px; }
 .hero .theme { font-size: 26px; font-weight: 800; }
 .hero .focus { font-size: 16px; }
-.checklist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.checklist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .check { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: inherit; }
 .check .k { font-size: 12px; color: var(--muted); font-weight: 700; }
 .check .v { font-weight: 700; font-size: 14px; }
@@ -149,22 +151,6 @@ textarea, input[type="search"] { width: 100%; font: inherit; font-size: 16px; co
 .progressbar i { display: block; height: 100%; background: var(--accent); }
 .fb { border-radius: 12px; padding: 10px 12px; background: var(--accent-soft); font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
 
-/* talk */
-.chat { display: flex; flex-direction: column; gap: 12px; }
-.msg { max-width: 88%; border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.msg.coach { background: var(--surface); border: 1px solid var(--line); align-self: flex-start; border-bottom-left-radius: 4px; }
-.msg.me { background: var(--accent); color: var(--accent-ink); align-self: flex-end; border-bottom-right-radius: 4px; }
-.msg .en { font-size: 16px; }
-.msg.coach.hidden-text .en { filter: blur(7px); cursor: pointer; }
-.msg .hint { font-size: 13px; color: var(--muted); }
-.fbcard { align-self: flex-end; max-width: 92%; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
-.fbcard b { font-weight: 700; }
-.fbcard .better { background: linear-gradient(transparent 55%, var(--mark) 55%); color: inherit; }
-.composer { position: sticky; bottom: 0; background: var(--bg); padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 8px; align-items: flex-end; border-top: 1px solid var(--line); }
-.composer textarea { min-height: 48px; max-height: 160px; }
-.targets { display: flex; flex-wrap: wrap; gap: 6px; }
-.targets .chip.used { background: var(--good); color: var(--surface); }
-
 /* log */
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
@@ -198,13 +184,7 @@ textarea, input[type="search"] { width: 100%; font: inherit; font-size: 16px; co
 .pdot { width: 8px; height: 8px; border-radius: 50%; background: var(--g0); border: 1px solid var(--line); }
 .pdot.l1 { background: var(--g1); } .pdot.l2 { background: var(--g2); } .pdot.l3 { background: var(--good); border-color: var(--good); }
 body.typing header.top { position: static; }
-body.typing .composer { position: static; }
 .qja-mini { font-size: 18px; font-weight: 700; line-height: 1.45; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); }
-.composer { flex-direction: column; align-items: stretch; }
-.composer-row { display: flex; gap: 8px; align-items: flex-end; }
-.curq { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
-.curq:empty { display: none; }
-.curq .en { font-size: 15px; }
 .blurq { filter: blur(6px); cursor: pointer; }
 .react { font-size: 14px; color: var(--muted); }
 .toast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 20; max-width: calc(100% - 32px); }
@@ -230,7 +210,6 @@ body.typing .composer { position: static; }
     <nav class="tabs" aria-label="画面">
       <a href="#today" data-tab="today">練習</a>
       <a href="#test" data-tab="test">テスト</a>
-      <a href="#talk" data-tab="talk">実践</a>
       <a href="#log" data-tab="log">記録</a>
     </nav>
   </div>
@@ -269,8 +248,7 @@ body.typing .composer { position: static; }
       <div class="eyebrow">今日のやり方</div>
       <div>① 各パターンを聞いて、0.5秒遅れで真似して言う(シャドーイング)を3回。言えたら「音読OK」。</div>
       <div>② 例文を自分の話に置き換えて、声に出して1回言う。</div>
-      <div>③ 「テスト」で日本語から1〜2秒で英語を言う(瞬間英作文)。</div>
-      <div>④ 「実践」でClaudeの質問に、今日のパターンを使って答える。</div>
+      <div>③ 「テスト」で日本語を見て英語を声に出す(瞬間英作文)。</div>
     </div>
   </section>
 
@@ -280,26 +258,6 @@ body.typing .composer { position: static; }
   </section>
 
   <!-- TALK -->
-  <section data-view="talk" id="v-talk" hidden>
-    <div class="panel">
-      <div class="toolbar">
-        <div class="eyebrow">今日のターゲット(使えたら緑)</div>
-        <label class="row small"><input type="checkbox" id="c-listen"> リスニングモード(英文をかくす)</label>
-      </div>
-      <div class="targets" id="c-targets"></div>
-    </div>
-    <div class="chat" id="c-chat"></div>
-    <div id="c-start"></div>
-    <div class="composer" id="c-composer" hidden>
-      <div class="curq" id="c-curq"></div>
-      <div class="composer-row">
-      <button class="icon-btn mic-big" id="c-mic" type="button" aria-label="話して答える"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-      <textarea id="c-input" rows="2" placeholder="英語で答える(キーボードのマイクで話してもOK)"></textarea>
-      <button class="btn primary" id="c-send" type="button">送信</button>
-      </div>
-    </div>
-  </section>
-
   <!-- LOG -->
   <section data-view="log" id="v-log" hidden>
     <div class="panel">
@@ -307,7 +265,7 @@ body.typing .composer { position: static; }
       <div class="small muted" id="l-levelreason"></div>
       <div class="mbar" id="l-mbar"></div>
       <div class="legend" id="l-mlegend"></div>
-      <div class="small muted">習得 = テストで定着(4段階以上)し、会話でも自分から使えたパターン。「使えていない」は、テストでは言えるのに会話でまだ使っていないもの。会話の質問で優先して出ます。</div>
+      <div class="small muted">習得 = テストで「すぐ言えた」を重ねて定着(4段階以上)したパターン。苦手なパターンは翌日のテストと、レベルが下がった日の復習に優先して出ます。</div>
       <div class="stats" id="l-week"></div>
     </div>
     <div class="panel" id="l-report" hidden></div>
@@ -338,104 +296,104 @@ body.typing .composer { position: static; }
 "use strict";
 
 /* ---------- curriculum ---------- */
-const START = "2026-11-16";
-// One business unit per day (day 1 = index 0). Ordered by how often it comes up at work, mixed so neighbouring days differ.
+const START = "2026-12-29";
+// One everyday / travel unit per day (day 1 = index 0), mixed so neighbouring days differ.
 const CURR = [
-  ["意見", "意見の切り出し(I think 以外)"],
-  ["意見", "控えめに意見を言う"],
-  ["意見", "はっきり主張する"],
-  ["自己紹介", "自己紹介・自分の役割を説明する"],
-  ["会議", "会議を始める・進める"],
-  ["確認", "聞き返す・確認する"],
-  ["依頼", "丁寧にお願いする"],
-  ["調整", "日程を調整する"],
-  ["報告", "進捗を報告する"],
-  ["議論", "賛成する・同意する"],
-  ["雑談", "週末・最近の出来事の雑談"],
-  ["オンライン", "オンライン会議の定番表現"],
-  ["議論", "やんわり反対する"],
-  ["説明", "理由を説明する"],
-  ["調整", "締め切り・期限を話す"],
-  ["問題対応", "問題を報告する"],
-  ["対人", "謝る・お詫びする"],
-  ["議論", "提案する"],
-  ["会議", "要点をまとめる"],
-  ["対人", "感謝を伝える・ねぎらう"],
-  ["確認", "言い換える・説明し直す"],
-  ["確認", "念を押す・合意を確認する"],
-  ["依頼", "角を立てずに断る"],
-  ["判断", "優先順位を話す"],
-  ["説明", "数字・データを説明する"],
-  ["プレゼン", "プレゼンを始める"],
-  ["プレゼン", "話をつなぐ・次に進む"],
-  ["プレゼン", "質問を受ける・答える"],
-  ["確認", "わからないと言う・調べて返す"],
-  ["会議", "会議後のフォローアップ"],
-  ["雑談", "仕事の近況を話す"],
-  ["議論", "懸念・リスクを伝える"],
-  ["判断", "選択肢を比べる"],
-  ["判断", "決定を伝える"],
-  ["交渉", "条件を提示する"],
-  ["交渉", "譲歩する・落としどころを探す"],
-  ["会議", "話に割り込む"],
-  ["会議", "話を戻す・脱線を止める"],
-  ["フィードバック", "良い点を伝える"],
-  ["フィードバック", "改善点を伝える"],
-  ["フィードバック", "フィードバックを受け止める"],
-  ["対人", "手伝いを申し出る"],
-  ["依頼", "助けを求める"],
-  ["指示", "タスクを割り振る"],
-  ["説明", "背景・状況を説明する"],
-  ["報告", "変更を伝える"],
-  ["報告", "遅れを伝える"],
-  ["依頼", "催促する"],
-  ["電話", "電話をかける・受ける"],
-  ["電話", "伝言を残す・頼む"],
-  ["対人", "初対面のあいさつ"],
-  ["雑談", "関係づくり・ネットワーキング"],
-  ["対人", "褒める・お祝いする"],
-  ["雑談", "ランチや飲みに誘う"],
-  ["会議", "会議を締める・次のステップを決める"],
-  ["説明", "例を挙げる"],
-  ["説明", "前提・条件を話す"],
-  ["判断", "見通し・予測を話す"],
-  ["自己紹介", "経験・実績を話す"],
-  ["自己紹介", "強み・得意を話す"],
-  ["計画", "目標を話す"],
-  ["計画", "計画を説明する"],
-  ["説明", "手順を説明する"],
-  ["問題対応", "原因を分析する"],
-  ["問題対応", "解決策を話し合う"],
-  ["会議", "合意をまとめる"],
-  ["議論", "意見が割れたときの進め方"],
-  ["顧客", "クレームに対応する"],
-  ["顧客", "顧客にわかりやすく説明する"],
-  ["交渉", "価格・コストを話す"],
-  ["交渉", "契約・条件を確認する"],
-  ["調整", "社内で根回しする"],
-  ["相談", "上司に相談する"],
-  ["指示", "部下・後輩に指示する"],
-  ["リモート", "リモートワークの連絡"],
-  ["リモート", "チャットで使う口語表現"],
-  ["出張", "出張・移動の会話"],
-  ["雑談", "会食での会話"],
-  ["自己紹介", "自社・自分の仕事を紹介する"],
-  ["雑談", "業界・トレンドを話す"],
-  ["会議", "ブレスト・アイデア出し"],
-  ["議論", "反論に答える"],
-  ["議論", "説得する"],
-  ["会話術", "考える時間をかせぐ"],
-  ["会話術", "丁寧さを使い分ける"],
+  ["あいさつ", "あいさつと近況をたずねる"],
+  ["旅行", "空港でチェックインする"],
+  ["自己紹介", "自己紹介と出身を話す"],
+  ["飲食", "カフェで注文する"],
+  ["旅行", "入国審査と税関"],
+  ["雑談", "天気の話をする"],
+  ["買い物", "お店で「見ているだけ」と伝える・質問する"],
+  ["旅行", "ホテルのチェックイン"],
+  ["気持ち", "うれしい・楽しいを伝える"],
+  ["移動", "道をたずねる"],
+  ["飲食", "レストランの予約と入店"],
+  ["雑談", "週末の予定を話す"],
+  ["旅行", "ホテルで頼みごとをする"],
+  ["買い物", "サイズや色を聞く・試着する"],
+  ["移動", "電車・バスの切符を買う"],
+  ["対人", "お礼を言う・お礼に返す"],
+  ["飲食", "料理について質問して注文する"],
+  ["雑談", "趣味を話す"],
+  ["旅行", "観光案内所で情報を聞く"],
+  ["対人", "謝る・軽く謝る"],
+  ["移動", "タクシーに乗る"],
+  ["買い物", "値段と支払いのやりとり"],
+  ["雑談", "好きなこと・苦手なことを話す"],
+  ["飲食", "会計をする"],
+  ["トラブル", "聞き取れないときに聞き返す"],
+  ["旅行", "ツアーや体験を予約する"],
+  ["気持ち", "驚き・感動を伝える"],
+  ["移動", "乗り換えと時間を確認する"],
+  ["対人", "誘う・誘いに答える"],
+  ["飲食", "アレルギーや好みを伝える"],
+  ["雑談", "家族や友人の話をする"],
+  ["トラブル", "道に迷ったとき"],
+  ["買い物", "返品・交換を頼む"],
+  ["旅行", "写真を頼む・頼まれる"],
+  ["対人", "ほめる・ほめられたときの返し"],
+  ["移動", "レンタカー・自転車を借りる"],
+  ["雑談", "自分の仕事をかんたんに説明する"],
+  ["飲食", "バーやパブでの会話"],
+  ["トラブル", "忘れ物・なくし物"],
+  ["気持ち", "残念・がっかりを伝える"],
+  ["旅行", "美術館や名所で質問する"],
+  ["対人", "待ち合わせの時間と場所を決める"],
+  ["買い物", "おすすめを聞く"],
+  ["雑談", "旅行の思い出を話す"],
+  ["トラブル", "体調が悪いとき(薬局で)"],
+  ["移動", "フライトの遅れ・欠航"],
+  ["対人", "手伝いをお願いする"],
+  ["飲食", "スーパー・コンビニで買い物する"],
+  ["雑談", "日本のことを説明する"],
+  ["トラブル", "部屋の不具合を伝える"],
+  ["気持ち", "困った・心配を伝える"],
+  ["旅行", "チェックアウトと荷物預け"],
+  ["対人", "やんわり断る"],
+  ["雑談", "食べ物の話をする"],
+  ["移動", "駅や空港のアナウンスを確認する"],
+  ["買い物", "お土産を選ぶ"],
+  ["対人", "あいづちで会話をつなぐ"],
+  ["トラブル", "病院でけがや症状を説明する"],
+  ["飲食", "友人の家に招かれたとき"],
+  ["雑談", "最近見た映画・ドラマの話"],
+  ["旅行", "両替とATM"],
+  ["気持ち", "感想・意見を言う"],
   ["対人", "励ます・気づかう"],
-  ["対人", "異動・退職のあいさつ"],
-  ["振り返り", "うまくいったことを話す"],
-  ["振り返り", "次に活かすことを話す"],
-  ["総まとめ", "自分の仕事を5分で話す"],
+  ["移動", "行き方を説明する"],
+  ["雑談", "休日の過ごし方"],
+  ["トラブル", "盗難にあったとき(警察に届ける)"],
+  ["買い物", "電話やメールで予約・問い合わせする"],
+  ["対人", "初対面で会話を広げる"],
+  ["飲食", "食事の感想を言う"],
+  ["雑談", "季節や行事の話"],
+  ["旅行", "Wi-Fi・充電・SIMの困りごと"],
+  ["気持ち", "迷う・決められないを伝える"],
+  ["対人", "頼まれごとを引き受ける"],
+  ["移動", "乗り過ごし・乗り間違い"],
+  ["雑談", "子どもの頃の話"],
+  ["飲食", "テイクアウトとデリバリー"],
+  ["トラブル", "苦情を丁寧に伝える"],
+  ["対人", "連絡先やSNSを交換する"],
+  ["雑談", "健康や運動の話"],
+  ["旅行", "機内での会話"],
+  ["気持ち", "楽しみ・期待を伝える"],
+  ["対人", "別れのあいさつ"],
+  ["雑談", "将来やってみたいこと"],
+  ["移動", "知り合いの家への行き方を聞く"],
+  ["買い物", "美容院やサービスを頼む"],
+  ["対人", "言葉が出ないときに言い換える"],
+  ["雑談", "ニュースや話題について話す"],
+  ["旅行", "旅の計画を相談する"],
+  ["気持ち", "心からの感謝を伝える"],
+  ["総まとめ", "自分のことを3分話す"],
 ];
 const INTERVALS = [0, 1, 3, 7, 14, 30]; // days by box
 const LEVELS = {
   1: { ja: "基礎", en: "basic — very common core chunks; example sentences under 10 words; simplest vocabulary." },
-  2: { ja: "標準", en: "standard — common daily and work chunks; example sentences under 14 words; easy vocabulary." },
+  2: { ja: "標準", en: "standard — common everyday and travel chunks; example sentences under 14 words; easy vocabulary." },
   3: { ja: "応用", en: "intermediate — more colloquial variations and phrasal verbs; example sentences up to 18 words." },
   4: { ja: "上級", en: "upper-intermediate — idiomatic chunks, pairs with different nuance (casual vs polite); natural longer sentences." },
   5: { ja: "ネイティブ", en: "advanced — idioms, softening and indirect expressions natives use; longer, fully natural sentences." },
@@ -459,10 +417,10 @@ const fmtJa = s => { const d = parse(s); return `${d.getMonth() + 1}月${d.getDa
 /* ---------- state ---------- */
 const S = {
   db: null, sample: null, tts: null, dict: null,
-  days: {}, progress: {}, cards: {}, talks: {}, meta: {}, reports: {},
+  days: {}, progress: {}, cards: {}, meta: {}, reports: {},
   loaded: { days: false, progress: false, cards: false },
   hideEn: false, listenMode: false,
-  test: null, talk: null,
+  test: null,
 };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -484,7 +442,7 @@ function save(path, data) {
   return chains[path];
 }
 function prog(date) {
-  return S.progress[date] || { date, read: [], test: { done: false, correct: 0, total: 0 }, talk: { done: false, turns: 0 } };
+  return S.progress[date] || { date, read: [], test: { done: false, correct: 0, total: 0 } };
 }
 function setProg(date, patch) {
   const p = JSON.parse(JSON.stringify(prog(date)));
@@ -495,14 +453,13 @@ function level(date) {
   const p = S.progress[date]; const d = S.days[date];
   if (!p) return 0;
   const total = d ? d.patterns.length : 10;
-  return (p.read && p.read.length >= total ? 1 : 0) + (p.test && p.test.done ? 1 : 0) + (p.talk && p.talk.done ? 1 : 0);
+  return (p.read && p.read.length >= total ? 1 : 0) + (p.test && p.test.done ? 1 : 0);
 }
 function missing(date) {
   const p = S.progress[date]; const out = [];
   const total = S.days[date] ? S.days[date].patterns.length : 10;
   if (!p || !p.read || p.read.length < total) out.push("音読");
   if (!p || !p.test || !p.test.done) out.push("テスト");
-  if (!p || !p.talk || !p.talk.done) out.push("会話");
   return out;
 }
 
@@ -739,7 +696,7 @@ function genPrompt(date) {
   const pl = planFor(date);
   const lv = curLevel();
   const nNew = lv.mode === "down" ? 7 : 10;
-  const weak = [...weakCards(), ...unusedCards()].slice(0, 6).map(c => `  - ${c.pattern}  (${c.func})`).join("\n");
+  const weak = weakCards().slice(0, 6).map(c => `  - ${c.pattern}  (${c.func})`).join("\n");
   return `You are an English speaking coach for a Japanese adult learner. They can read English but struggle to speak: they keep reusing the same few frames ("I'm not sure...", "I would like to..."). The goal is to give them many reusable spoken chunks.
 
 Create today's lesson: 10 speaking patterns (reusable sentence frames / chunks).
@@ -750,52 +707,15 @@ Struggling patterns:
 ${weak || "  (none — then make all 10 new)"}`}
 
 Rules:
-- Business English: natural spoken chunks that native speakers really use at work (meetings, calls, chats with coworkers, clients). Mix casual-professional and polite.
+- Everyday and travel English: natural spoken chunks that native speakers really use in daily life, small talk, shops, restaurants, hotels, airports and getting around. Mostly friendly-casual, with polite versions where they matter (asking strangers or staff).
 - Each "pattern" is a reusable frame; mark the slot with "~" (e.g. "As far as I know, ~").
 - All must be different from each other and from these already-learned patterns:
 ${learnedPatternList().map(p => "  - " + p).join("\n") || "  (none yet)"}
-- Example sentences follow the level above and are set in realistic work situations.
+- Example sentences follow the level above and are set in realistic everyday or travel situations.
 - Japanese fields in natural Japanese.
-- Also write 10 conversation "questions" (one per pattern, same order): a short, natural question about the learner's own work (their job, team, meetings, projects) or a quick work scenario that invites them to answer with that pattern. Under 18 words, everyday vocabulary. Give "ja" (natural Japanese translation) and "target" (the pattern text).
 
 Reply with only JSON:
-{"questions":[{"id":"q1","en":"What do you think of working from home?","ja":"在宅勤務についてどう思う?","target":"Personally, I feel like ~"}],"patterns":[{"func":"言いたいこと(日本語・15字以内)","pattern":"As far as I know, ~","meaning":"意味とニュアンス(日本語・40字以内)","en":"As far as I know, the shop is closed on Mondays.","ja":"私の知る限り、その店は月曜休みだよ。","note":"使い分けのコツ(日本語・1文)"}]}`;
-}
-function talkPrompt(t) {
-  const day = S.days[t.date || lessonDate()];
-  const targets = day ? day.patterns.map(p => `- ${p.pattern}  (${p.func})`).join("\n") : "";
-  const weak = weakCards().slice(0, 8).map(c => `- ${c.pattern}`).join("\n");
-  const unused = unusedCards().slice(0, 8).map(c => `- ${c.pattern}`).join("\n");
-  const recent = Object.values(S.days).filter(d => d.date < (t.date || TODAY)).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 3).flatMap(d => d.patterns.map(p => `- ${p.pattern}`)).slice(0, 12).join("\n");
-  const asked = new Set(t.turns.map(x => x.qid).filter(Boolean));
-  const qs = ((day && day.questions) || []).filter(q => !asked.has(q.id));
-  const convo = t.turns.map(x => x.role === "coach" ? `Coach: ${x.text}` : `Learner: ${x.text}`).join("\n");
-  const last = t.turns[t.turns.length - 1];
-  return `You are a warm, natural English conversation partner and speaking coach for a Japanese adult learner (reads OK, speaking is weak). Your job: chat about their real life and get them to actually USE today's target patterns out loud.
-
-Today's target patterns:
-${targets}
-
-HIGH PRIORITY — patterns they pass in tests but have never used in conversation (invite these too):
-${unused || "(none)"}
-
-Also try to recycle (older / weak patterns):
-${weak || "(none)"}
-${recent}
-
-Learner level: Lv${curLevel().level} = ${LEVELS[curLevel().level].en} Match your question length and vocabulary to it.
-
-Conversation so far:
-${convo || "(not started)"}
-
-Do this:
-1. ${last && last.role === "me" ? "Give feedback on the learner's LAST answer only: \"corrected\" = their sentence with minimal grammar fixes (same if already fine); \"better\" = a more natural version of what THEY meant that uses one target pattern; \"used\" = exact target patterns (copy the pattern text from the list) they used, else []; \"tip_ja\" = one short tip in Japanese; \"ok\" = true if understandable and mostly correct." : "No feedback yet: set \"feedback\" to null."}
-${qs.length ? `2. Choose the next question from this list of recorded questions (they have audio, so do not rewrite them). Pick one not asked yet that naturally follows the conversation and invites a target pattern they have not used yet. Put its id in "next_q". Also write "reaction": a short natural reaction to their answer (one sentence, max 15 words, no question). Set "reply" to "".
-${qs.map(q => `   ${q.id}: ${q.en}`).join("\n")}` : `2. Write your next line "reply": a short natural reaction (one sentence, skip it on the first line) plus ONE open question about their life/work/opinions that naturally invites a target pattern they have not used yet. Under 35 words, everyday vocabulary, no Japanese. Set "next_q" to "" and "reaction" to "".`}
-3. "hint_ja": a Japanese hint (under 40 chars) naming one target pattern that fits the question.
-
-Reply with only JSON:
-{"feedback":{"ok":true,"corrected":"...","better":"...","used":["..."],"tip_ja":"..."},"reaction":"...","next_q":"q3","reply":"...","hint_ja":"..."}`;
+{"patterns":[{"func":"言いたいこと(日本語・15字以内)","pattern":"Could I get ~?","meaning":"意味とニュアンス(日本語・40字以内)","en":"Could I get a small latte, please?","ja":"スモールのラテをください。","note":"使い分けのコツ(日本語・1文)"}]}`;
 }
 function gradePrompt(card, said) {
   return `A Japanese learner is doing instant English composition (Japanese -> spoken English).
@@ -822,7 +742,6 @@ async function generateToday(btn) {
     const pl = planFor(TODAY);
     const doc = { date: TODAY, day: pl.n, week: pl.week, theme: pl.theme, focus: pl.focus, source: "app", createdAt: new Date().toISOString(),
       patterns: list.map((p, i) => ({ id: `${TODAY}-${pad(i + 1)}`, func: String(p.func || ""), pattern: String(p.pattern), meaning: String(p.meaning || ""), en: String(p.en), ja: String(p.ja || ""), note: String(p.note || ""), ...(p.review ? { review: true, base: String(p.base || "") } : {}) })), level: curLevel().level };
-    if (Array.isArray(r.questions)) doc.questions = r.questions.filter(q => q && q.en).slice(0, 10).map((q, i) => ({ id: `q${i + 1}`, en: String(q.en), ja: String(q.ja || ""), target: String(q.target || "") }));
     await save(`days/${TODAY}`, doc);
     ensureCards(); renderAll();
   } catch (e) {
@@ -844,43 +763,27 @@ function ensureCards() {
 function weakCards() {
   return Object.values(S.cards).filter(c => c.lapses >= 2 || (c.reviews > 0 && c.box <= 1 && c.lapses >= 1)).sort((a, b) => b.lapses - a.lapses);
 }
-// 習得 = テストで定着(段階4以上) かつ 会話で1回以上使えた
+// 習得 = テストで定着(段階4以上)
 function mastery(c) {
-  const used = c.usedCount || 0;
   if ((c.lapses || 0) >= 2 || (c.reviews > 0 && c.box <= 1 && (c.lapses || 0) >= 1)) return "weak";
-  if (c.box >= 4 && used >= 1) return "mastered";
-  if (c.box >= 3 && used === 0) return "unused";
+  if (c.box >= 4) return "mastered";
   return "learning";
 }
 const MASTERY = {
   mastered: { ja: "習得", cls: "good", color: "var(--good)" },
-  unused: { ja: "使えていない", cls: "warn", color: "var(--warn)" },
   learning: { ja: "練習中", cls: "", color: "var(--g2)" },
   weak: { ja: "苦手", cls: "bad", color: "var(--bad)" },
 };
-function unusedCards() {
-  return Object.values(S.cards).filter(c => mastery(c) === "unused").sort((a, b) => b.box - a.box);
-}
-function markUsed(patterns) {
-  const keys = new Set((patterns || []).map(s => String(s).toLowerCase().trim()));
-  if (!keys.size) return;
-  for (const c of Object.values(S.cards)) {
-    if (!keys.has(c.pattern.toLowerCase().trim())) continue;
-    save(`cards/${c.id}`, { ...c, usedCount: (c.usedCount || 0) + 1, lastUsed: TODAY });
-  }
-}
 function weekStats(end = TODAY) {
-  let correct = 0, total = 0, active = 0, talkDays = 0;
+  let correct = 0, total = 0, active = 0, done = 0;
   const dates = []; for (let i = 6; i >= 0; i--) dates.push(addDays(end, -i));
   for (const d of dates) {
     const p = S.progress[d]; if (!p) continue;
     if (level(d) > 0) active++;
+    if (level(d) === 2) done++;
     if (p.test && p.test.total) { correct += p.test.correct || 0; total += p.test.total; }
-    if (p.talk && p.talk.turns) talkDays++;
   }
-  const recent = Object.values(S.cards).filter(c => c.date >= dates[0] && c.reviews > 0);
-  const used = recent.filter(c => (c.usedCount || 0) > 0).length;
-  return { acc: total ? correct / total : null, usedRatio: recent.length ? used / recent.length : null, active, talkDays };
+  return { acc: total ? correct / total : null, active, done };
 }
 function rateCard(c, r) {
   const n = { ...c, reviews: (c.reviews || 0) + 1, last: TODAY };
@@ -892,14 +795,13 @@ function rateCard(c, r) {
 }
 
 /* ---------- routing ---------- */
-const VIEWS = ["today", "test", "talk", "log"];
+const VIEWS = ["today", "test", "log"];
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "today";
   VIEWS.forEach(x => { $("v-" + x).hidden = x !== v; });
   document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.tab === v ? "page" : "false"));
   stopSay();
   if (v === "test") renderTest();
-  if (v === "talk") renderTalk();
   if (v === "log") renderLog();
   renderPicker();
   window.scrollTo(0, 0);
@@ -929,7 +831,7 @@ function renderPicker() {
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-pick]"); if (!b) return;
-  S.pick = b.dataset.pick; S.test = null; S.talk = null;
+  S.pick = b.dataset.pick; S.test = null;
   renderAll(); route();
 });
 function checkDate() {
@@ -937,7 +839,6 @@ function checkDate() {
   if (n === TODAY) return;
   TODAY = n; S.pick = null;
   if (!(S.test && S.test.i < S.test.list.length)) S.test = null;
-  if (!(S.talk && S.talk.busy)) S.talk = null;
   renderAll(); route();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDate(); });
@@ -973,7 +874,6 @@ function renderToday() {
   const items = [
     ["① 音読", `${(p.read || []).length}/${total}`, (p.read || []).length >= total, "#today"],
     ["② テスト", p.test && p.test.done ? `${p.test.correct}/${p.test.total}` : "未", p.test && p.test.done, "#test"],
-    ["③ 実践", p.talk && p.talk.done ? `${p.talk.turns}往復` : (p.talk && p.talk.turns ? `${p.talk.turns}/5` : "未"), p.talk && p.talk.done, "#talk"],
   ];
   $("t-check").innerHTML = items.map(([k, v, done, href]) => `<a class="check ${done ? "done" : ""}" href="${href}"><span class="k">${k}</span><span class="v num">${esc(v)}</span></a>`).join("");
 
@@ -1060,7 +960,7 @@ function buildQueue(mode = "lesson") {
   const LD = lessonDate();
   const all = Object.values(S.cards);
   if (mode === "weak") {
-    const list = [...weakCards(), ...unusedCards()].slice(0, 20);
+    const list = weakCards().slice(0, 20);
     return { reviews: list.length, fresh: 0, list };
   }
   const reviews = all.filter(c => c.date !== LD && c.date < TODAY && c.due <= TODAY).sort((a, b) => a.due < b.due ? -1 : 1).slice(0, 20);
@@ -1089,7 +989,7 @@ function renderTest() {
       </div>
       <div class="row">
         ${q.list.length ? `<button class="btn primary" id="q-start" type="button">テストを始める(${q.list.length}問)</button>` : `<span class="muted">出題できるパターンがまだありません。</span>`}
-        ${qw.list.length ? `<button class="btn" id="q-weak" type="button">苦手・使えていないだけ(${qw.list.length}問)</button>` : ""}
+        ${qw.list.length ? `<button class="btn" id="q-weak" type="button">苦手だけ(${qw.list.length}問)</button>` : ""}
       </div>
     </div>`;
     const begin = (qq, mode) => { S.test = { list: qq.list.map(c => c.id), i: 0, correct: 0, results: [], phase: "ask", mode, date: LD }; renderTest(); };
@@ -1104,7 +1004,7 @@ function renderTest() {
       <div class="eyebrow">結果</div>
       <h2 style="font-size:26px"><span class="num">${t.correct}</span> / <span class="num">${t.list.length}</span> 言えた</h2>
       ${wrong.length ? `<div class="muted small">出てこなかったパターン(明日また出ます):</div><ul style="margin:0;padding-left:18px">${wrong.map(c => `<li><b>${esc(c.pattern)}</b> — ${esc(c.en)}</li>`).join("")}</ul>` : `<div>全部言えました。</div>`}
-      <div class="row"><a class="btn primary" href="#talk">実践(英会話)へ</a><button class="btn" id="q-again" type="button">もう一周</button></div>
+      <div class="row"><a class="btn primary" href="#log">記録を見る</a><button class="btn" id="q-again" type="button">もう一周</button></div>
     </div>`;
     $("q-again").onclick = () => { S.test = null; renderTest(); };
     return;
@@ -1202,149 +1102,6 @@ function renderTest() {
   $("q-retry").onclick = () => { t.phase = "ask"; t.said = ""; t.grade = null; t.suggest = null; stopSay(); renderTest(); };
 }
 
-/* ---------- TALK ---------- */
-function talkDoc(d) { return S.talks[d] || { date: d, turns: [], feedback: [] }; }
-function renderTalk() {
-  const LD = lessonDate();
-  const day = S.days[LD];
-  if (S.talk && S.talk.date !== LD && !S.talk.busy) S.talk = null;
-  const t = S.talk || (S.talk = JSON.parse(JSON.stringify(talkDoc(LD))));
-  if (!t.date) t.date = LD;
-  const used = new Set(t.feedback.flatMap(f => (f && f.used) || []).map(s => s.toLowerCase()));
-  $("c-targets").innerHTML = day ? day.patterns.map(p => `<span class="chip ${used.has(p.pattern.toLowerCase()) ? "used" : ""}">${esc(p.pattern)}</span>`).join("") : `<span class="muted small">パターンを受け取ると表示されます</span>`;
-  $("c-listen").checked = S.listenMode;
-
-  const chat = $("c-chat"); let fbi = 0;
-  chat.innerHTML = t.turns.map((x, i) => {
-    if (x.role === "coach") return `<div class="msg coach ${S.listenMode && !x.shown ? "hidden-text" : ""}" data-i="${i}">
-      ${x.react ? `<div class="react">${esc(x.react)}</div>` : ""}
-      <div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div class="en" style="flex:1;min-width:0">${esc(x.text)}</div><button class="icon-btn" data-sayi="${i}" type="button" aria-label="聞く">${ICON_SPK}</button></div>
-      ${x.ja ? `<details class="small muted"><summary>日本語訳</summary>${esc(x.ja)}</details>` : ""}
-      ${x.hint ? `<div class="hint">ヒント:${esc(x.hint)}</div>` : ""}</div>`;
-    const f = t.feedback[fbi++];
-    return `<div class="msg me"><div class="en">${esc(x.text)}</div></div>` + (f ? `<div class="fbcard">
-      <div>${f.ok ? '<span class="chip good">OK</span>' : '<span class="chip warn">直しポイント</span>'} ${(f.used || []).map(u => `<span class="chip">${esc(u)}</span>`).join(" ")}</div>
-      ${f.corrected && f.corrected !== x.text ? `<div><b>修正:</b> ${esc(f.corrected)}</div>` : ""}
-      ${f.better ? `<div><b>こう言える:</b> <span class="better">${esc(f.better)}</span></div>` : ""}
-      ${f.tip_ja ? `<div class="muted">${esc(f.tip_ja)}</div>` : ""}</div>` : "");
-  }).join("") + (t.busy ? `<div class="msg coach"><span class="spin"></span></div>` : "");
-
-  const userTurns = t.turns.filter(x => x.role === "me").length;
-  const start = $("c-start");
-  if (!S.sample) {
-    start.innerHTML = `<div class="panel"><div class="eyebrow">実践:英会話</div><div>この画面ではClaudeに接続できません。claude.ai で開くと、Claudeが今日のパターンを使わせる質問をしてくれます。</div></div>`;
-    $("c-composer").hidden = true; return;
-  }
-  if (!t.turns.length) {
-    start.innerHTML = `<div class="panel"><div class="eyebrow">実践:英会話</div>
-      <h2 style="font-size:20px">Claudeの質問に英語で答える。<span class="mark">5往復</span>でクリア。</h2>
-      <div class="muted small">質問は今日のパターンと、前に習った苦手パターンを使うように作られます。答えるたびに添削と「こう言える」が返ってきます。リスニングモードでは英文をかくして、音声だけで聞き取ります。</div>
-      <div><button class="btn primary" id="c-go" type="button" ${day ? "" : "disabled"}>はじめる</button></div></div>`;
-    $("c-composer").hidden = true;
-    const go = $("c-go"); if (go) go.onclick = () => {
-      const q = day && day.questions && day.questions[0];
-      if (!q) { talkStep(); return; }
-      t.turns.push(coachTurn(q, ""));
-      saveTalk(t); say(q.en); renderTalk();
-    };
-    return;
-  }
-  start.innerHTML = userTurns >= 5 ? `<div class="banner good"><div><b>実践はクリア(${userTurns}往復)。</b>まだ続けてもOK。「こう言える」の文を声に出して言い直すと、さらに身につきます。</div></div>` : `<div class="small muted">あと <span class="num">${5 - userTurns}</span> 往復でクリア</div>`;
-  start.insertAdjacentHTML("beforeend", `<div class="row" style="justify-content:flex-end"><button class="btn ghost small" id="c-reset" type="button" ${t.busy ? "disabled" : ""}>${S.resetArm ? "もう一度押すとリセット" : "最初の質問からやり直す"}</button></div>`);
-  $("c-reset").onclick = () => {
-    if (!S.resetArm) { S.resetArm = true; renderTalk(); setTimeout(() => { if (S.resetArm) { S.resetArm = false; renderTalk(); } }, 4000); return; }
-    S.resetArm = false; stopSay();
-    S.talk = { date: t.date, turns: [], feedback: [] };
-    saveTalk(S.talk);
-    $("c-input").value = "";
-    renderTalk(); window.scrollTo(0, 0);
-  };
-  $("c-composer").hidden = false;
-  $("c-send").disabled = !!t.busy;
-  const lastQ = [...t.turns].reverse().find(x => x.role === "coach");
-  const li = t.turns.lastIndexOf(lastQ);
-  $("c-curq").innerHTML = lastQ ? `<div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:8px">
-      <button class="icon-btn" data-sayi="${li}" type="button" aria-label="質問をもう一度聞く">${ICON_SPK}</button>
-      <div style="flex:1;min-width:0"><div class="small muted">いまの質問</div>
-      <div class="en ${S.listenMode && !lastQ.shown ? "blurq" : ""}" data-reveal="${li}">${esc(lastQ.text)}</div>
-      ${lastQ.hint ? `<div class="small muted">${esc(lastQ.hint)}</div>` : ""}</div></div>` : "";
-}
-function coachTurn(q, react) {
-  return { role: "coach", text: q.en, qid: q.id, ja: q.ja || "", react: react || "", hint: q.target ? `「${q.target}」を使ってみよう` : "" };
-}
-function saveTalk(t) {
-  save(`talks/${t.date}`, { date: t.date, turns: t.turns.map(({ role, text, hint, qid, ja, react }) => ({ role, text, hint: hint || "", qid: qid || "", ja: ja || "", react: react || "" })), feedback: t.feedback, updatedAt: new Date().toISOString() });
-}
-async function talkStep() {
-  const t = S.talk;
-  t.busy = true; renderTalk();
-  try {
-    const r = await S.sample.json(talkPrompt(t), { modelTier: "default", cache: false });
-    if (t.turns.length && t.turns[t.turns.length - 1].role === "me") { t.feedback.push(r.feedback || null); if (r.feedback && Array.isArray(r.feedback.used)) markUsed(r.feedback.used); }
-    const day = S.days[t.date];
-    const asked = new Set(t.turns.map(x => x.qid).filter(Boolean));
-    const qs = ((day && day.questions) || []).filter(q => !asked.has(q.id));
-    const q = qs.find(x => x.id === r.next_q) || (qs.length && !r.reply ? qs[0] : null);
-    if (q) { const ct = coachTurn(q, String(r.reaction || "")); if (r.hint_ja) ct.hint = String(r.hint_ja); t.turns.push(ct); }
-    else t.turns.push({ role: "coach", text: String(r.reply || "Tell me more about that."), hint: String(r.hint_ja || "") });
-    t.busy = false;
-    const userTurns = t.turns.filter(x => x.role === "me").length;
-    saveTalk(t);
-    if (userTurns > 0) { const pt = prog(t.date).talk || {}; setProg(t.date, { talk: { done: !!pt.done || userTurns >= 5, turns: Math.max(pt.turns || 0, userTurns) } }); }
-    renderTalk(); renderToday();
-    say(t.turns[t.turns.length - 1].text);
-    $("c-chat").lastElementChild && $("c-chat").lastElementChild.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  } catch (e) {
-    t.busy = false;
-    if (t.turns.length && t.turns[t.turns.length - 1].role === "me") { /* keep answer; allow resend */ t.retry = true; }
-    renderTalk();
-    toast(e && e.code === "not_granted" ? "Claudeの利用が許可されませんでした" : e && e.code === "rate_limited" ? "混み合っています。少し待って送信し直してください" : "返事を受け取れませんでした。もう一度送信してください");
-  }
-}
-$("c-send").onclick = () => {
-  const t = S.talk; const ta = $("c-input"); const text = ta.value.trim();
-  if (t.busy) return;
-  try { S.dict && S.dict.active() && S.dict.stop(); } catch (e) {}
-  if (!text && t.retry) { t.retry = false; talkStep(); return; }
-  if (!text) return;
-  if (t.retry) { t.turns.pop(); t.retry = false; }
-  t.turns.push({ role: "me", text }); ta.value = ""; dictBase = "";
-  talkStep();
-};
-let micTipShown = false;
-$("c-mic").onclick = () => {
-  const ta = $("c-input");
-  stopSay();
-  if (S.dict) {
-    if (S.dict.active()) { S.dict.stop().catch(() => {}); return; }
-    dictTarget = ta; dictBase = ta.value ? ta.value.trim() + " " : "";
-    S.dict.start({ language: "en" }).catch(e => {
-      if (e && e.code === "not_granted") { S.dict = null; ta.focus(); toast("キーボードのマイクボタンで話してください"); }
-      else if (e && e.code !== "stopped") toast("音声入力を開始できませんでした");
-    });
-    return;
-  }
-  ta.focus();
-  keepInView($("c-composer"));
-  if (!micTipShown) { micTipShown = true; toast("キーボードのマイクボタンを押して話し、終わったら「送信」"); }
-};
-$("c-input").addEventListener("focus", () => keepInView($("c-composer")));
-$("c-input").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) $("c-send").click(); });
-$("c-chat").addEventListener("click", e => {
-  const b = e.target.closest("button[data-sayi]");
-  if (b) { say(S.talk.turns[Number(b.dataset.sayi)].text); return; }
-  if (e.target.closest("details")) return;
-  const m = e.target.closest(".msg.coach.hidden-text");
-  if (m) { S.talk.turns[Number(m.dataset.i)].shown = true; m.classList.remove("hidden-text"); }
-});
-$("c-curq").addEventListener("click", e => {
-  const b = e.target.closest("button[data-sayi]");
-  if (b) { say(S.talk.turns[Number(b.dataset.sayi)].text); return; }
-  const r = e.target.closest("[data-reveal]");
-  if (r) { S.talk.turns[Number(r.dataset.reveal)].shown = true; r.classList.remove("blurq"); }
-});
-$("c-listen").onchange = e => { S.listenMode = e.target.checked; try { localStorage.setItem("cd.listen", S.listenMode ? "1" : "0"); } catch (x) {} renderTalk(); };
-
 /* ---------- LOG ---------- */
 function calcStreak() {
   let cur = 0, best = 0, run = 0;
@@ -1359,8 +1116,8 @@ function calcStreak() {
 function renderMastery() {
   const lv = curLevel();
   $("l-level").textContent = `Lv${lv.level} ${LEVELS[lv.level].ja}`;
-  $("l-levelreason").textContent = lv.reason || "毎朝、直近7日のテスト正答率と会話での使用率を見て、レベルを自動で上げ下げします。";
-  const counts = { mastered: 0, unused: 0, learning: 0, weak: 0 };
+  $("l-levelreason").textContent = lv.reason || "毎朝、直近7日のテスト正答率と取り組んだ日数を見て、レベルを自動で上げ下げします。";
+  const counts = { mastered: 0, learning: 0, weak: 0 };
   const cards = Object.values(S.cards);
   cards.forEach(c => counts[mastery(c)]++);
   const n = cards.length || 1;
@@ -1368,7 +1125,7 @@ function renderMastery() {
   $("l-mlegend").innerHTML = Object.keys(counts).map(k => `<span><i style="background:${MASTERY[k].color}"></i>${MASTERY[k].ja} <b class="num">${counts[k]}</b></span>`).join("");
   const w = weekStats();
   const pct = v => v == null ? "—" : Math.round(v * 100) + "%";
-  $("l-week").innerHTML = [[pct(w.acc), "7日のテスト正答率"], [pct(w.usedRatio), "会話での使用率"], [w.active + "/7", "取り組んだ日"], [w.talkDays + "/7", "会話した日"]]
+  $("l-week").innerHTML = [[pct(w.acc), "7日のテスト正答率"], [w.active + "/7", "取り組んだ日"], [w.done + "/7", "全部できた日"]]
     .map(([v, k]) => `<div class="stat"><span class="v">${v}</span><span class="k">${k}</span></div>`).join("");
   const reps = Object.values(S.reports).sort((a, b) => a.date < b.date ? 1 : -1);
   const r = reps[0]; const box = $("l-report");
@@ -1378,7 +1135,7 @@ function renderMastery() {
   box.innerHTML = `<div class="toolbar"><div class="eyebrow">週間レポート</div><span class="small muted">${fmtJa(r.date)}</span></div>
     ${r.summary_ja ? `<div>${esc(r.summary_ja)}</div>` : ""}
     <div class="small"><b>習得したパターン</b></div>${li(r.mastered)}
-    <div class="small"><b>まだ会話で使えていないパターン</b></div>${li(r.unused)}
+    <div class="small"><b>苦手なパターン</b></div>${li(r.weak)}
     <div class="small"><b>来週の重点</b></div>${li(r.focus_next)}`;
 }
 function renderLog() {
@@ -1403,7 +1160,7 @@ function renderLog() {
   $("l-grid").innerHTML = g;
 
   const weak = weakCards();
-  $("l-weak").innerHTML = weak.length ? weak.slice(0, 30).map(c => `<div class="item"><span class="p">${esc(c.pattern)}</span><span class="chip bad">×${c.lapses}</span><span class="e">${esc(c.en)} / ${esc(c.ja)}</span></div>`).join("") : `<div class="muted small">まだありません。テストで「出てこない」を選んだパターンがここに集まり、会話の質問にも優先して使われます。</div>`;
+  $("l-weak").innerHTML = weak.length ? weak.slice(0, 30).map(c => `<div class="item"><span class="p">${esc(c.pattern)}</span><span class="chip bad">×${c.lapses}</span><span class="e">${esc(c.en)} / ${esc(c.ja)}</span></div>`).join("") : `<div class="muted small">まだありません。テストで「出てこない」を選んだパターンがここに集まり、復習に優先して使われます。</div>`;
 
   const days = Object.values(S.days).sort((a, b) => a.date < b.date ? 1 : -1);
   $("l-days").innerHTML = days.length ? days.map(d => {
@@ -1419,7 +1176,7 @@ function renderLib() {
   const list = q ? all.filter(c => (c.pattern + " " + c.en + " " + c.ja + " " + c.func).toLowerCase().includes(q)) : all;
   $("l-libcount").textContent = `${list.length}件`;
   const label = c => { const m = MASTERY[mastery(c)]; return `<span class="chip ${m.cls}">${m.ja}</span>`; };
-  $("l-lib").innerHTML = list.slice(0, 200).map(c => `<div class="item"><span class="p">${esc(c.pattern)}</span>${label(c)}<span class="e">${esc(c.en)} / ${esc(c.ja)}${c.usedCount ? ` ・会話で${c.usedCount}回使用` : ""}</span></div>`).join("") || `<div class="muted small">該当なし</div>`;
+  $("l-lib").innerHTML = list.slice(0, 200).map(c => `<div class="item"><span class="p">${esc(c.pattern)}</span>${label(c)}<span class="e">${esc(c.en)} / ${esc(c.ja)}</span></div>`).join("") || `<div class="muted small">該当なし</div>`;
 }
 $("l-search").addEventListener("input", renderLib);
 
@@ -1431,11 +1188,9 @@ function renderAll() {
   const v = location.hash.slice(1);
   if (v === "log") renderLog();
   if (v === "test" && !S.test) renderTest();
-  if (v === "talk" && !S.talk?.busy) { if (!S.talk || !S.talk.turns.length) S.talk = null; renderTalk(); }
   const dot = (tab, on) => { const a = document.querySelector(`nav.tabs a[data-tab="${tab}"]`); const d = a.querySelector(".dot"); if (on && !d) a.insertAdjacentHTML("beforeend", '<span class="dot"></span>'); if (!on && d) d.remove(); };
   const LD = lessonDate(); const p = prog(LD); const has = !!S.days[LD];
   dot("test", has && !(p.test && p.test.done));
-  dot("talk", has && !(p.talk && p.talk.done));
 }
 
 /* ---------- boot ---------- */
@@ -1447,7 +1202,6 @@ route(); renderAll();
   const [db, sample, tts, dict] = await Promise.all(["db", "sample", "tts", "dictation"].map(n => c.use(n).catch(() => null)));
   S.sample = sample; S.tts = tts; S.dict = dict;
   initDictation();
-  $("c-mic").setAttribute("data-mic", "");
   if (!db) {
     $("sysbanner").innerHTML = `<div class="banner warn">記録を保存できない環境です。今日の練習はできますが、閉じると記録が消えます。</div>`;
     renderAll(); return;
@@ -1467,10 +1221,7 @@ route(); renderAll();
   sub("cards", ensureCards);
   sub("meta");
   sub("reports");
-  sub("talks", () => {
-    const d = S.talk && S.talk.date; const saved = d && S.talks[d];
-    if (saved && !S.talk.busy && S.talk.turns.length < (saved.turns || []).length) S.talk = null;
-  });
 })();
 })();
 </script>
+</body></html>
