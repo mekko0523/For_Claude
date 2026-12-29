@@ -1224,6 +1224,7 @@ route(); renderAll();
   S.canEdit = !!(user && user.canEdit && user.canEdit());
   const uid = user ? await user.id().catch(() => null) : null;
   const mine = lsLoad();
+  for (const col of ["progress", "cards"]) for (const k of Object.keys(mine[col])) if (k.slice(0, 10) < START) delete mine[col][k];
   S.progress = mine.progress; S.cards = mine.cards;
   if (uid) S.base = `data/users/${uid}/app`; else S.local = true;
   initDictation();
@@ -1236,7 +1237,7 @@ route(); renderAll();
   const timer = setTimeout(() => { if (!S.loaded.days) $("sysbanner").innerHTML = `<div class="banner warn">記録をまだ読み込めていません。通信を確認してください。</div>`; }, 10000);
   const onErr = e => { $("sysbanner").innerHTML = `<div class="banner bad">記録の読み込みが止まりました(${esc(e && e.code)})。ページを開き直してください。</div>`; };
   const sub = (col, after) => db.collection(col).onSnapshot(snap => {
-    const m = {}; snap.docs.forEach(d => { m[d.id] = d.data(); });
+    const m = {}; snap.docs.forEach(d => { if (col !== "days" || d.id >= START) m[d.id] = d.data(); });
     // keep optimistic local writes that the store hasn't echoed yet
     S[col] = Object.assign({}, m);
     if (!snap.metadata.fromCache) { S.loaded[col] = true; if (col === "days") { clearTimeout(timer); $("sysbanner").innerHTML = ""; } }
@@ -1248,7 +1249,8 @@ route(); renderAll();
   const subMine = (col, after) => {
     if (!S.base) { S.loaded[col] = true; after && after(); renderAll(); return; }
     db.collection(`${S.base}/${col}`).onSnapshot(snap => {
-      const m = {}; snap.docs.forEach(d => { m[d.id] = d.data(); });
+      // ignore anything from before the restart (old cached copies on a device)
+      const m = {}; snap.docs.forEach(d => { if (d.id.slice(0, 10) >= START) m[d.id] = d.data(); });
       S[col] = Object.assign({}, col === "reports" ? {} : mine[col], m);
       if (!snap.metadata.fromCache) S.loaded[col] = true;
       after && after(); renderAll();
@@ -1257,20 +1259,6 @@ route(); renderAll();
   subMine("progress");
   subMine("cards", ensureCards);
   subMine("reports");
-  // one-time move of the owner's records from the old shared paths into their own subtree
-  if (S.base && user && user.isOwner && user.isOwner()) (async () => {
-    for (const col of ["progress", "cards", "reports"]) {
-      try {
-        const old = await db.collection(col).get();
-        for (const d of old.docs) {
-          const to = db.doc(`${S.base}/${col}/${d.id}`);
-          const cur = await to.get();
-          if (!cur.exists) await to.set(d.data());
-          await db.doc(`${col}/${d.id}`).delete();
-        }
-      } catch (e) { slog("移行失敗 " + col + " " + (e && e.code)); }
-    }
-  })();
 })();
 })();
 </script>
