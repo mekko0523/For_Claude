@@ -420,7 +420,7 @@ const S = {
   days: {}, progress: {}, cards: {}, meta: {}, reports: {},
   loaded: { days: false, progress: false, cards: false },
   hideEn: false, listenMode: false,
-  test: null,
+  test: null, base: null, local: false, canEdit: false,
 };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -430,16 +430,36 @@ function toast(msg) {
 }
 try { S.hideEn = localStorage.getItem("cd.hideEn") === "1"; S.listenMode = localStorage.getItem("cd.listen") === "1"; } catch (e) {}
 
-/* ---------- storage (db or memory) ---------- */
+/* ---------- storage ----------
+   Shared (same for everyone): days/*, meta/* — written only by the owner and the morning task.
+   Personal (each viewer's own, private): progress, cards, reports under data/users/<id>/app/.
+   A viewer who may not save to the server (e.g. outside the organization) keeps
+   personal records in this browser only. */
+const PERSONAL = new Set(["progress", "cards", "reports"]);
 const chains = {};
+function lsLoad() {
+  try { const j = JSON.parse(localStorage.getItem("cd.mine") || "{}"); return { progress: j.progress || {}, cards: j.cards || {} }; }
+  catch (e) { return { progress: {}, cards: {} }; }
+}
+function lsSave() { try { localStorage.setItem("cd.mine", JSON.stringify({ progress: S.progress, cards: S.cards })); } catch (e) {} }
+function goLocal() {
+  if (S.local) return;
+  S.local = true; lsSave();
+  $("sysbanner").innerHTML = `<div class="banner info">このリンクでは記録をサーバーに保存できないため、記録はこの端末のこのブラウザにだけ保存されます。</div>`;
+}
 function save(path, data) {
   const [col, id] = path.split("/");
   if (S[col]) S[col][id] = data;
-  if (!S.db) return Promise.resolve();
-  chains[path] = (chains[path] || Promise.resolve()).then(() => S.db.doc(path).set(data)).catch(e => {
+  let target = path;
+  if (PERSONAL.has(col)) {
+    if (S.local || !S.db || !S.base) { lsSave(); return Promise.resolve(); }
+    target = `${S.base}/${col}/${id}`;
+  } else if (!S.db) return Promise.resolve();
+  chains[target] = (chains[target] || Promise.resolve()).then(() => S.db.doc(target).set(data)).catch(e => {
+    if (PERSONAL.has(col) && e && e.code === "invalid_argument") { goLocal(); return; }
     toast(e && e.code === "quota_exceeded" ? "保存容量がいっぱいです" : "保存できませんでした。通信を確認してください");
   });
-  return chains[path];
+  return chains[target];
 }
 function prog(date) {
   return S.progress[date] || { date, read: [], test: { done: false, correct: 0, total: 0 } };
@@ -881,13 +901,13 @@ function renderToday() {
   root.classList.toggle("hide-en", S.hideEn);
   $("t-hide").setAttribute("aria-pressed", S.hideEn); $("t-hide").textContent = S.hideEn ? "英語を表示" : "英語をかくす";
   if (!day) {
-    const canGen = !!S.sample;
+    const canGen = !!S.sample && S.canEdit;
     const waiting = S.db && !S.loaded.days;
     root.innerHTML = `<div class="panel">
       <div class="eyebrow">${waiting ? "読み込み中" : "まだ届いていません"}</div>
       <div>${waiting ? "記録を読み込んでいます…" : `今日の10パターン(テーマ:${esc(pl.focus)})は、毎朝7時ごろに届きます。今すぐ始めたいときは、ここで作れます。`}</div>
       ${!waiting && canGen ? `<div><button class="btn primary" id="t-gen" type="button">今日の10パターンを作る</button></div>` : ""}
-      ${!waiting && !canGen ? `<div class="small muted">この画面ではClaudeに接続できません。claude.ai で開いてください。</div>` : ""}
+      ${!waiting && !canGen && S.canEdit ? `<div class="small muted">この画面ではClaudeに接続できません。claude.ai で開いてください。</div>` : ""}
     </div>`;
     const g = $("t-gen"); if (g) g.onclick = () => generateToday(g);
     $("t-readcount").textContent = "";
@@ -1199,10 +1219,16 @@ route(); renderAll();
 (async () => {
   const c = window.claude;
   if (!c || !c.use) { $("sysbanner").innerHTML = `<div class="banner warn">記録の保存とClaudeの機能は claude.ai で開いたときに使えます。</div>`; return; }
-  const [db, sample, tts, dict] = await Promise.all(["db", "sample", "tts", "dictation"].map(n => c.use(n).catch(() => null)));
+  const [db, sample, tts, dict, user] = await Promise.all(["db", "sample", "tts", "dictation", "user"].map(n => c.use(n).catch(() => null)));
   S.sample = sample; S.tts = tts; S.dict = dict;
+  S.canEdit = !!(user && user.canEdit && user.canEdit());
+  const uid = user ? await user.id().catch(() => null) : null;
+  const mine = lsLoad();
+  S.progress = mine.progress; S.cards = mine.cards;
+  if (uid) S.base = `data/users/${uid}/app`; else S.local = true;
   initDictation();
   if (!db) {
+    const m0 = lsLoad(); S.progress = m0.progress; S.cards = m0.cards; S.local = true;
     $("sysbanner").innerHTML = `<div class="banner warn">記録を保存できない環境です。今日の練習はできますが、閉じると記録が消えます。</div>`;
     renderAll(); return;
   }
@@ -1217,10 +1243,34 @@ route(); renderAll();
     after && after(); renderAll();
   }, onErr);
   sub("days", ensureCards);
-  sub("progress");
-  sub("cards", ensureCards);
   sub("meta");
-  sub("reports");
+  // personal records: the viewer's own private subtree, merged with anything kept in this browser
+  const subMine = (col, after) => {
+    if (!S.base) { S.loaded[col] = true; after && after(); renderAll(); return; }
+    db.collection(`${S.base}/${col}`).onSnapshot(snap => {
+      const m = {}; snap.docs.forEach(d => { m[d.id] = d.data(); });
+      S[col] = Object.assign({}, col === "reports" ? {} : mine[col], m);
+      if (!snap.metadata.fromCache) S.loaded[col] = true;
+      after && after(); renderAll();
+    }, () => { goLocal(); S.loaded[col] = true; renderAll(); });
+  };
+  subMine("progress");
+  subMine("cards", ensureCards);
+  subMine("reports");
+  // one-time move of the owner's records from the old shared paths into their own subtree
+  if (S.base && user && user.isOwner && user.isOwner()) (async () => {
+    for (const col of ["progress", "cards", "reports"]) {
+      try {
+        const old = await db.collection(col).get();
+        for (const d of old.docs) {
+          const to = db.doc(`${S.base}/${col}/${d.id}`);
+          const cur = await to.get();
+          if (!cur.exists) await to.set(d.data());
+          await db.doc(`${col}/${d.id}`).delete();
+        }
+      } catch (e) { slog("移行失敗 " + col + " " + (e && e.code)); }
+    }
+  })();
 })();
 })();
 </script>
